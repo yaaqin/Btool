@@ -187,7 +187,7 @@
     },
     "seoDevelopment": {
       "title": "SEO Development: cara expected dibentuk",
-      "intro": "Halaman SEO Development menerima path /products dan response listing tiruan (total produk, jumlah out of stock, harga termurah, brand teratas), lalu menghitung apa yang seharusnya dikirim halaman tersebut. Aturan di bawah dijalankan berurutan; aturan pertama yang menentukan sesuatu yang dipakai. Title dan description yang dihasilkan selalu berbahasa Indonesia karena itu konten situsnya.",
+      "intro": "Halaman SEO Development menerima path /products dan response listing tiruan (total produk, jumlah out of stock, harga termurah, ada/tidaknya internalLink, dan daftar produk beserta skornya), lalu menghitung apa yang seharusnya dikirim halaman tersebut: 404 atau tidak, H1, breadcrumb, title, description, robots, dan canonical. Acuannya dokumen \"PLP 5 Level — Acuan Teknis Path, Data, dan SEO\" v1.0 (2 Desember 2026). Title dan description yang dihasilkan selalu berbahasa Indonesia karena itu konten situsnya.",
       "flowTitle": "Alur",
       "flow": [
         {
@@ -196,35 +196,43 @@
         },
         {
           "title": "2. Search diproses duluan",
-          "body": "Kalau ada query ?search=, halaman dianggap hasil pencarian: canonical ke /products, robots \"-\" (ikut canonical), tanpa internal link, dan title tanpa batas panjang. Aturan di bawahnya tidak berlaku."
+          "body": "Kalau ada query ?search=, halaman dianggap hasil pencarian: canonical ke /products, tanpa meta robots, tanpa internal link, dan title tanpa batas panjang. Aturan di bawahnya tidak berlaku."
         },
         {
-          "title": "3. Baca path",
-          "body": "Segment setelah /products dibaca sebagai /products/{kategori}/{kendaraan}/{brand}. Segment pertama adalah kategori; segment berikutnya diklasifikasi dari daftar slug yang dikenal (kendaraan: mobil, motor; brand: gs-astra, incoe, …). Segment yang tidak dikenal diabaikan dengan catatan, lebih dari 3 segment dipotong, dan brand sebelum kendaraan ditandai sebagai urutan salah."
+          "title": "3. Resolve segmen (5 level)",
+          "body": "Urutan segmen: /products/{kategori}/{tipeKendaraan}/{brandKendaraan}/{modelKendaraan}/{brandProduk} (K/T/B/M/P). Segmen pertama wajib kategori. T hanya setelah K, B hanya setelah T, M hanya setelah B. Brand produk (P) boleh setelah segmen mana pun tapi wajib paling akhir. Di tiap posisi slug dicoba dulu sebagai level kendaraan berikutnya, baru sebagai brand produk. Kalau slug tidak cocok persis, sufiks angka (-1, -2) dibuang lalu dicocokkan lagi (mobil-1 → Mobil). Lebih dari 5 segmen, urutan salah, atau slug tidak dikenal → 404."
         },
         {
-          "title": "4. Gabungkan filter dari query",
-          "body": "?category=, ?vehicle=, dan ?brand= digabung dengan path. Kategori dari query hanya dipakai kalau path belum punya kategori. Param lain (utm, dll.) diabaikan."
+          "title": "4. Gabungkan ?category= dan ?brand=",
+          "body": "?category= hanya dipakai kalau path belum punya segmen. ?brand= tunggal ditambahkan sebagai segmen terakhir (/products/aki?brand=gs-astra → /products/aki/gs-astra); tanpa kategori, itu halaman merek /products?brand=…. Lebih dari satu brand dibuang dari canonical. ?vehicle= tidak dipakai lagi."
         },
         {
           "title": "5. Tentukan canonical",
-          "body": "Canonical adalah satu URL resmi untuk kombinasi tersebut: /products/{kategori}/{kendaraan}/{brand}, atau /products?brand=… / /products?vehicle=… kalau tidak ada kategori. ?page=N dipertahankan mulai halaman 2; sort dan page=1 dibuang. Filter dengan beberapa nilai (brand=a,b), atau brand + kendaraan tanpa kategori, tidak punya PLP: robots noindex, canonical ke PLP terdekat."
+          "body": "Path segmen selalu canonical ke dirinya sendiri (lowercase), tanpa sort, pageSize, dan sejenisnya. Filter harga (price, priceMin, priceMax > 0) dan ?page=N mulai halaman 2 dipertahankan."
         },
         {
-          "title": "6. Tentukan index / noindex",
-          "body": "Hanya kalau canonical sama dengan path yang diketik (self). Index jika total produk ≥ batas minimum (default 3) dan persentase stok tersedia ≥ batas minimum (default 50%), selain itu noindex. Kalau canonical mengarah ke URL lain, URL tersebut varian dan robots-nya \"-\": no meta robots sama sekali (bukan tag follow saja, karena tanpa tag default-nya sudah index, follow), cukup canonical. Selain itu follow selalu aktif."
+          "title": "6. 404 dan empty state",
+          "body": "Path valid dengan 0 produk: kalau BE mengirim internalLink, tampil empty state (robots noindex, follow); kalau tidak, HTTP 404."
         },
         {
-          "title": "7. Internal link",
-          "body": "true hanya untuk halaman leveling (ada kategori) atau kalau ada filter brand. /products, halaman kendaraan saja, dan search bernilai false."
+          "title": "7. Robots",
+          "body": "Hanya dipasang kalau canonical sama dengan path (self) dan path sudah lowercase. Urutannya: ada filter harga → noindex, follow; total produk < batas minimum (default 3) → noindex, follow; out of stock ≥ batas (default 50%) → follow saja; selain itu index, follow. URL varian tidak punya meta robots, cukup canonical."
         },
         {
-          "title": "8. Susun title",
-          "body": "Template dipilih dari entitas canonical (tabel di bawah). Mulai halaman 2, \" Halaman N\" disisipkan sebelum \" | Astra Otopart\". Kalau title lebih panjang dari batas (default 60), kata \"Berkualitas\" dihapus dulu, lalu \"Jual\". Title search dikecualikan."
+          "title": "8. H1, intro, breadcrumb",
+          "body": "vehicleName = brand + model kendaraan kalau ada brand kendaraan (tipe tidak ikut), selain itu nama tipe. pageName tiap level = kategori + vehicleName + brand produk sampai level itu, jadi \"Aki Mobil\" berubah jadi \"Aki Toyota\". H1 = pageName level terakhir. Intro: \"Rekomendasi {kategori brandProduk} untuk {vehicleName}\". Breadcrumb: Beranda › Semua Produk › pageName tiap level, item terakhir tanpa link."
         },
         {
-          "title": "9. Susun description",
-          "body": "Salah satu dari enam template (tabel di bawah), juga dipilih dari entitas canonical. Template Kendaraan, Kategori + Brand, dan Brand menampilkan jumlah stok tersedia yang dibulatkan ke bawah ke 20+, 50+, 100+, 150+, lalu kelipatan 50; kalau stok tersedia 20 atau kurang, angkanya dihilangkan. Mulai halaman 2, \" (Halaman N)\" ditambahkan di akhir."
+          "title": "9. Skoring brand → suffix title",
+          "body": "Brand diurutkan dari skor produk tertingginya (seri: urutan muncul pertama). Brand teratas jadi suffix title \" | {brand} \" (dengan spasi di akhir, sama seperti kode situs) menggantikan nama toko; kalau tidak ada produk berskor, pakai Astra Otoparts. Dua brand teratas juga dipakai di description kategori."
+        },
+        {
+          "title": "10. Susun title",
+          "body": "Mulai halaman 2, \" Halaman N\" disisipkan sebelum suffix. Halaman dengan kendaraan: kalau title lengkap lebih dari batas (default 60, suffix ikut dihitung), pakai versi pendek tanpa \"Jual\" dan \"Berkualitas Original\". Kalau masih kepanjangan, bagian dinamis dipotong per kata dan diberi \"…\"; suffix tidak pernah dipotong. Title search dikecualikan."
+        },
+        {
+          "title": "11. Susun description",
+          "body": "Template dipilih dari entitas canonical (tabel di bawah). Halaman kendaraan memakai format harga \"Rp 250.000\" (dengan spasi) dan menampilkan jumlah stok tersedia yang dibulatkan (20+, 50+, 100+, …) hanya kalau ada brand produk; halaman lain memakai \"Rp250.000\". Mulai halaman 2, \" (Halaman N)\" ditambahkan di akhir."
         }
       ],
       "templatesTitle": "Template",
@@ -232,14 +240,14 @@
       "descriptionTemplatesLabel": "Meta description",
       "columnTemplate": "Template",
       "columnPattern": "Pola",
-      "configNote": "Batas-batas di atas diambil dari env server dan dibaca per request (cukup restart, tanpa rebuild): SEO_DEV_TITLE_MAX_LENGTH (default 60), SEO_DEV_MIN_PRODUCTS (default 3), SEO_DEV_MIN_IN_STOCK_PERCENT (default 50)."
+      "configNote": "Batas-batas di atas diambil dari env server dan dibaca per request (cukup restart, tanpa rebuild): SEO_DEV_TITLE_MAX_LENGTH (default 60), SEO_DEV_MIN_PRODUCTS (default 3), SEO_DEV_MAX_OUT_OF_STOCK_PERCENT (default 50)."
     }
   },
   "seoDevelopmentPage": {
-    "metaDescription": "Simulasi title, description, robots, canonical, dan internal link untuk halaman /products Astra Otopart.",
+    "metaDescription": "Simulasi 404, H1, breadcrumb, title, description, robots, dan canonical untuk halaman /products (PLP 5 level) Astra Otopart.",
     "hero": {
       "title": "SEO Development",
-      "description": "Simulasi output SEO halaman /products: atur response listing, ketik path, lalu lihat title, description, robots, canonical, dan internal link yang seharusnya dikirim."
+      "description": "Simulasi output halaman /products 5 level: atur response listing dan skor produk, ketik path, lalu lihat 404 atau tidak, H1, breadcrumb, title, description, robots, dan canonical yang seharusnya dikirim."
     },
     "path": {
       "title": "Path",
@@ -249,7 +257,8 @@
       "errors": {
         "mustStartWithSlash": "Path harus diawali dengan /",
         "productsOnly": "Hanya path /products yang didukung (contoh: /products/aki)"
-      }
+      },
+      "notFoundExamples": "Contoh 404"
     },
     "response": {
       "title": "Response (state terkini)",
@@ -258,7 +267,17 @@
       "inStock": "In stock: {inStock} dari {total} ({percent}%)",
       "stockError": "Out of stock tidak boleh lebih besar dari total produk.",
       "sortTitle": "Urutkan",
-      "sortHint": "mengubah ?sort= di path"
+      "sortHint": "mengubah ?sort= di path",
+      "internalLink": "BE mengirim internalLink",
+      "internalLinkHint": "menentukan 404 atau empty state saat 0 produk",
+      "productsTitle": "Produk dan skor",
+      "productsHint": "brand diurutkan dari skor produk tertingginya",
+      "brand": "Brand",
+      "score": "Skor",
+      "addProduct": "Tambah produk",
+      "remove": "Hapus",
+      "ranking": "Urutan brand: {list}",
+      "rankingEmpty": "Belum ada produk berskor, suffix title memakai {fallback}."
     },
     "expected": {
       "title": "Expected",
@@ -267,26 +286,31 @@
       "metaDescription": "Meta description",
       "template": "Template {name}",
       "noLengthLimit": "tanpa batas panjang",
-      "dropped": "dihapus: {words}",
       "robots": "Robots",
-      "robotsUnset": "no meta robots (default index, follow), ikut canonical",
+      "robotsUnset": "no meta robots, ikut canonical",
       "internalLink": "Render internal link",
       "canonical": "Canonical",
       "notes": "Alasan",
-      "rules": "Aturan: index jika total produk ≥ {minProducts} dan stok tersedia ≥ {minStock}% · title maks {maxTitle} karakter (kecuali search)."
+      "rules": "Aturan: noindex jika ada filter harga atau total produk < {minProducts} · follow saja jika out of stock ≥ {maxOos}% · title maks {maxTitle} karakter termasuk suffix (kecuali search).",
+      "h1": "H1",
+      "intro": "Judul intro",
+      "breadcrumb": "Breadcrumb",
+      "notFound": "404 Not Found",
+      "trailingSpace": "diakhiri spasi"
     },
     "kinds": {
       "products": "Products (L0)",
-      "brand": "Brand",
-      "vehicle": "Kendaraan",
+      "brand": "Halaman merek (BR)",
       "search": "Pencarian",
-      "leveling": "Leveling (L{level})"
+      "leveling": "Level {level} · {pattern}"
     },
     "titleTemplates": {
       "products": "Produk",
       "brand": "Brand",
-      "leveling": "Leveling",
-      "search": "Pencarian"
+      "search": "Pencarian",
+      "category": "Kategori",
+      "vehicle": "Kendaraan",
+      "vehicleShort": "Kendaraan (pendek)"
     },
     "descriptionTemplates": {
       "products": "Produk",
@@ -298,24 +322,42 @@
     },
     "notes": {
       "invalidPage": "page={value} tidak valid, dianggap halaman 1.",
-      "unknownSort": "sort={value} bukan opsi sort yang dikenal.",
-      "search": "Ada query search: canonical diarahkan ke /products, batas panjang title tidak berlaku.",
-      "tooManySegments": "Lebih dari 3 segment setelah /products; segment sisanya diabaikan.",
-      "unknownCategory": "Kategori \"{slug}\" tidak dikenal; di production idealnya 404.",
-      "wrongOrder": "Urutan segment salah (seharusnya kategori/kendaraan/brand); idealnya redirect 308.",
-      "unknownSegment": "Segment \"{slug}\" bukan kendaraan atau brand yang dikenal; diabaikan.",
-      "categoryQueryIgnored": "Query category diabaikan karena kategori sudah ada di path.",
-      "categoryQueryPromoted": "category={slug} dipindah ke path /products/{slug}.",
-      "unknownVehicle": "Kendaraan \"{slug}\" tidak dikenal.",
-      "unknownBrand": "Brand \"{slug}\" tidak dikenal.",
-      "multiValue": "Filter dengan lebih dari satu nilai bukan PLP: noindex, canonical ke PLP terdekat.",
-      "comboWithoutCategory": "Brand + kendaraan tanpa kategori bukan PLP: noindex, canonical ke /products.",
-      "indexRule": "Total produk {total} {totalOp} {minProducts}, stok tersedia {stock}% {stockOp} {minStock}% → {index}.",
-      "sortVariant": "Query sort tidak membuat halaman baru; canonical tanpa sort.",
-      "pageOneVariant": "page=1 sama dengan halaman pertama; canonical tanpa page.",
-      "variant": "URL ini varian, status index mengikuti canonical.",
-      "titleWordsDropped": "Title melebihi {max} karakter; kata \"{words}\" dihapus.",
-      "titleStillLong": "Title masih {length} karakter setelah semua kata opsional dihapus."
+      "unknownSort": "sort={value} bukan opsi urutan yang dikenal.",
+      "search": "Ada query search: canonical ke /products dan batas panjang title tidak berlaku.",
+      "slugSuffixMatched": "\"{slug}\" cocok dengan \"{name}\" setelah sufiks angka dibuang.",
+      "categoryQueryPromoted": "category={slug} dipindah ke path menjadi /products/{slug}.",
+      "categoryQueryIgnored": "Query category diabaikan karena path sudah punya segmen.",
+      "unknownCategoryQuery": "category={slug} tidak dikenal, diabaikan.",
+      "brandQueryPromoted": "brand={slug} dipindah ke path sebagai segmen terakhir.",
+      "brandQueryIgnored": "Query brand diabaikan karena path sudah punya brand produk.",
+      "unknownBrandQuery": "brand={slug} tidak dikenal, diabaikan.",
+      "multiBrand": "Lebih dari satu brand bukan PLP: brand dibuang dari canonical.",
+      "vehicleQueryIgnored": "Query vehicle tidak dipakai lagi; kendaraan harus lewat segmen path.",
+      "notLowercase": "Path belum lowercase: canonical ke versi lowercase, tanpa meta robots.",
+      "sortVariant": "Sort tidak membuat halaman baru; canonical membuangnya.",
+      "pageOneVariant": "page=1 adalah halaman pertama; canonical membuangnya.",
+      "variant": "URL ini varian; tanpa meta robots, cukup canonical.",
+      "robotsPriceFilter": "Ada filter harga → noindex, follow.",
+      "robotsTooFew": "Total produk {total} < {min} → noindex, follow.",
+      "robotsOutOfStock": "Out of stock {percent}% ≥ {max}% → follow saja.",
+      "robotsIndex": "Total produk {total} ≥ {min} dan out of stock {percent}% < {max}% → index, follow.",
+      "emptyState": "0 produk tapi internalLink ada: tampil empty state.",
+      "topBrandsRanked": "Urutan brand dari skor: {brands}. Teratas jadi suffix title.",
+      "topBrandsEmpty": "Tidak ada produk berskor: suffix title memakai {fallback}.",
+      "titleShortVersion": "Title lengkap lebih dari {max} karakter: pakai versi pendek.",
+      "titleTruncated": "Title masih lebih dari {max} karakter: bagian dinamis dipotong per kata.",
+      "titleStillLong": "Title masih {length} karakter walau sudah dipotong."
+    },
+    "notFound": {
+      "tooManySegments": "Lebih dari 5 segmen (mulai \"{slug}\").",
+      "firstNotCategory": "Segmen pertama \"{slug}\" bukan kategori. Halaman merek pakai /products?brand=….",
+      "brandNotLast": "Brand produk wajib jadi segmen terakhir, tapi masih ada \"{slug}\" sesudahnya.",
+      "vehicleBrandNeedsType": "Brand kendaraan \"{slug}\" wajib didahului tipe kendaraan (mobil/motor).",
+      "vehicleModelNeedsBrand": "Model kendaraan \"{slug}\" wajib didahului brand kendaraan.",
+      "notUnderParent": "\"{slug}\" bukan turunan dari level kendaraan sebelumnya.",
+      "wrongOrder": "Urutan segmen salah di \"{slug}\" (harus K/T/B/M/P).",
+      "unknownSlug": "Slug \"{slug}\" tidak dikenal.",
+      "emptyWithoutInternalLink": "Path valid tapi 0 produk dan BE tidak mengirim internalLink."
     }
   }
 }

@@ -6,7 +6,8 @@
     "dev": "next dev -p 9722",
     "build": "next build",
     "start": "next start -p 9722",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --import ./scripts/alias-hooks.mjs --test \"scripts/**/*.test.ts\""
   },
   "dependencies": {
     "@tanstack/react-table": "^8.21.3",

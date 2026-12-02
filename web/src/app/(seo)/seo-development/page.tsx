@@ -29,7 +29,7 @@ export default async function SeoDevelopmentPage() {
       thresholds={{
         titleMaxLength: envNumber("SEO_DEV_TITLE_MAX_LENGTH", 60),
         minProducts: envNumber("SEO_DEV_MIN_PRODUCTS", 3),
-        minInStockPercent: envNumber("SEO_DEV_MIN_IN_STOCK_PERCENT", 50),
+        maxOutOfStockPercent: envNumber("SEO_DEV_MAX_OUT_OF_STOCK_PERCENT", 50),
       }}
     />
   );

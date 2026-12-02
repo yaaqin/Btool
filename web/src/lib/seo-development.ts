@@ -1,44 +1,87 @@
 // Rules for /seo-development: given a /products path and a mocked listing
-// response, work out the SEO output the page is expected to serve. Pure
-// functions only, so the same rules can be lifted into the real frontend.
+// response, work out what the PLP is expected to serve — 404 or not, H1,
+// breadcrumb, title, description, robots, canonical. Pure functions only,
+// so the same rules can be lifted into (or checked against) the real
+// frontend.
+//
+// Follows "PLP 5 Level — Acuan Teknis Path, Data, dan SEO" v1.0 and its
+// plp-5-level-examples.json; scripts/seo-development.test.ts checks every
+// example from that file.
 
 import {
-  SITE_NAME,
+  FALLBACK_SUFFIX_BRAND,
+  MAX_SEGMENTS,
   brands,
   categories,
   sortOptions,
-  vehicles,
+  vehicleTypes,
 } from "@/content/seo-development";
 
 export type Thresholds = {
-  // Longest title allowed before words are dropped. Search titles are exempt.
+  // Longest title allowed, suffix included. Search titles are exempt.
   titleMaxLength: number;
-  // Fewest products a page needs to be indexable.
+  // Fewer products than this → noindex.
   minProducts: number;
-  // Share of in-stock products (0–100) a page needs to be indexable.
-  minInStockPercent: number;
+  // Out-of-stock share (0–100) at or above which the page gets "follow" only.
+  maxOutOfStockPercent: number;
 };
+
+export type ScoredProduct = { brand: string; score: number };
 
 export type ListingResponse = {
   totalProducts: number;
   outOfStock: number;
   minPrice: number;
-  topBrands: string;
+  // Whether BE sent internalLink. Decides 404 vs empty state at 0 products.
+  internalLink: boolean;
+  // Products with their ranking score; brands are ranked from these.
+  products: ScoredProduct[];
 };
 
-// "-" = no meta robots at all: the URL is a variant and defers to
-// its canonical (same as the case-scenario sheet).
-export type IndexStatus = "index" | "noindex" | "-";
+export type RankedBrand = { name: string; score: number };
 
-export type PageKind = "search" | "products" | "brand" | "vehicle" | "leveling";
-export type TitleTemplate = "products" | "brand" | "leveling" | "search";
+export type Robots = "index, follow" | "noindex, follow" | "follow" | null;
+
+export type LevelType = "category" | "vehicleType" | "vehicleBrand" | "vehicleModel" | "brand";
+
+const LEVEL_CODE: Record<LevelType, string> = {
+  category: "K",
+  vehicleType: "T",
+  vehicleBrand: "B",
+  vehicleModel: "M",
+  brand: "P",
+};
+
+export type Level = {
+  type: LevelType;
+  slug: string;
+  name: string;
+  pageName: string;
+  href: string;
+};
+
+export type Crumb = { label: string; href?: string };
+
+export type PageKind = "products" | "brand" | "leveling" | "search";
+export type TitleTemplate = "products" | "brand" | "category" | "vehicle" | "vehicleShort" | "search";
 export type DescriptionTemplate =
   | "products"
   | "category"
-  | "vehicle"
   | "categoryBrand"
+  | "vehicle"
   | "brand"
   | "search";
+
+export type NotFoundReason =
+  | "tooManySegments"
+  | "firstNotCategory"
+  | "brandNotLast"
+  | "vehicleBrandNeedsType"
+  | "vehicleModelNeedsBrand"
+  | "notUnderParent"
+  | "wrongOrder"
+  | "unknownSlug"
+  | "emptyWithoutInternalLink";
 
 // Notes and errors are returned as keys + params, not sentences, so the UI
 // can show them in the viewer's language. The generated title/description
@@ -47,53 +90,77 @@ export type NoteKey =
   | "invalidPage"
   | "unknownSort"
   | "search"
-  | "tooManySegments"
-  | "unknownCategory"
-  | "wrongOrder"
-  | "unknownSegment"
-  | "categoryQueryIgnored"
+  | "slugSuffixMatched"
   | "categoryQueryPromoted"
-  | "unknownVehicle"
-  | "unknownBrand"
-  | "multiValue"
-  | "comboWithoutCategory"
-  | "indexRule"
+  | "categoryQueryIgnored"
+  | "unknownCategoryQuery"
+  | "brandQueryPromoted"
+  | "brandQueryIgnored"
+  | "unknownBrandQuery"
+  | "multiBrand"
+  | "vehicleQueryIgnored"
+  | "notLowercase"
   | "sortVariant"
   | "pageOneVariant"
   | "variant"
-  | "titleWordsDropped"
+  | "robotsPriceFilter"
+  | "robotsTooFew"
+  | "robotsOutOfStock"
+  | "robotsIndex"
+  | "emptyState"
+  | "topBrandsRanked"
+  | "topBrandsEmpty"
+  | "titleShortVersion"
+  | "titleTruncated"
   | "titleStillLong";
 
 export type Note = { key: NoteKey; params?: Record<string, string | number> };
 
 export type PathError = "mustStartWithSlash" | "productsOnly";
 
-export type Expected = {
-  kind: PageKind;
-  // Leveling depth: 1 = category, 2 = + vehicle or brand, 3 = all three.
-  level: number;
-  title: string;
-  titleTemplate: TitleTemplate;
-  titleLimitApplies: boolean;
-  droppedWords: string[];
-  description: string;
-  descriptionTemplate: DescriptionTemplate;
-  index: IndexStatus;
-  follow: "follow";
-  canonical: string;
-  canonicalIsSelf: boolean;
-  internalLink: boolean;
-  // Why the result came out the way it did, in reading order.
+export type NotFound = {
+  status: "notFound";
+  reason: NotFoundReason;
+  params: Record<string, string | number>;
   notes: Note[];
 };
 
+export type Found = {
+  status: "ok";
+  kind: PageKind;
+  // 0 = root, 1–5 = number of segments, null for brand page / search.
+  level: number | null;
+  // Segment codes, e.g. "K/T/B/M/P". Empty for root, brand page, search.
+  pattern: string;
+  levels: Level[];
+  h1: string | null;
+  introTitle: string | null;
+  breadcrumb: Crumb[];
+  title: string;
+  titleTemplate: TitleTemplate;
+  titleLimitApplies: boolean;
+  description: string;
+  descriptionTemplate: DescriptionTemplate;
+  robots: Robots;
+  canonical: string;
+  canonicalIsSelf: boolean;
+  internalLink: boolean;
+  topBrands: RankedBrand[];
+  notes: Note[];
+};
+
+export type Expected = Found | NotFound;
+
 const PRODUCTS = "/products";
-// Words the title may lose, in the order they're dropped, to fit the limit.
-const DROPPABLE_TITLE_WORDS = ["Berkualitas", "Jual"];
+const PRICE_PARAMS = ["price", "priceMin", "priceMax"];
+const DEFAULT_DESCRIPTION =
+  "Temukan produk dan sparepart original pilihan terbaik dengan garansi resmi hanya di Astra Otopart.";
+
+// ---- path / query helpers ---------------------------------------------------
 
 export function validatePath(path: string): PathError | null {
   if (!path.startsWith("/")) return "mustStartWithSlash";
-  if (!/^\/products(?=$|[/?])/.test(path)) return "productsOnly";
+  if (!/^\/products(?=$|[/?])/i.test(path)) return "productsOnly";
   return null;
 }
 
@@ -136,12 +203,16 @@ export function getPage(path: string): number {
   return Number.isInteger(n) && n >= 1 ? n : 1;
 }
 
-function humanize(slug: string): string {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map((w) => w[0].toUpperCase() + w.slice(1))
-    .join(" ");
+function splitList(value: string | null): string[] {
+  if (!value) return [];
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map((v) => v.trim().toLowerCase())
+        .filter(Boolean)
+    ),
+  ];
 }
 
 function titleCase(text: string): string {
@@ -152,8 +223,15 @@ function titleCase(text: string): string {
     .join(" ");
 }
 
-export function formatRupiah(value: number): string {
-  return `Rp${Math.max(0, Math.round(value)).toLocaleString("id-ID")}`;
+export function slugify(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function formatRupiah(value: number, { spaced = false } = {}): string {
+  return `Rp${spaced ? " " : ""}${Math.max(0, Math.round(value)).toLocaleString("id-ID")}`;
 }
 
 // Rounds the in-stock count down to 20, 50, 100, 150, then every 50, so the
@@ -166,53 +244,169 @@ function choiceBucket(inStock: number): number | null {
   return Math.floor(inStock / 50) * 50;
 }
 
-function splitList(value: string | null): string[] {
-  if (!value) return [];
-  return value
-    .split(",")
-    .map((v) => v.trim())
-    .filter(Boolean);
-}
+// ---- brand scoring ----------------------------------------------------------
 
-function unique(values: string[]): string[] {
-  return [...new Set(values)];
-}
-
-function withPage(path: string, page: number): string {
-  if (page < 2) return path;
-  return `${path}${path.includes("?") ? "&" : "?"}page=${page}`;
-}
-
-// The one official URL for a category/vehicle/brand combination:
-// /products/{kategori}/{kendaraan}/{brand}, or a query PLP when there's no
-// category.
-function officialPath(category?: string, vehicle?: string, brand?: string): string {
-  if (category) return [PRODUCTS, category, vehicle, brand].filter(Boolean).join("/");
-  if (brand) return `${PRODUCTS}?brand=${brand}`;
-  if (vehicle) return `${PRODUCTS}?vehicle=${vehicle}`;
-  return PRODUCTS;
-}
-
-function buildTitle(
-  words: string[],
-  page: number,
-  maxLength: number | null
-): { title: string; dropped: string[] } {
-  const suffix = `${page >= 2 ? ` Halaman ${page}` : ""} | ${SITE_NAME}`;
-  let current = words;
-  const dropped: string[] = [];
-  const compose = () => current.join(" ") + suffix;
-
-  if (maxLength !== null) {
-    for (const word of DROPPABLE_TITLE_WORDS) {
-      if (compose().length <= maxLength) break;
-      if (!current.includes(word)) continue;
-      current = current.filter((w) => w !== word);
-      dropped.push(word);
+// Brands ordered by their best-scoring product. Ties keep the order the
+// brand first appears in. Known product brands get their catalog name.
+export function rankBrands(products: ScoredProduct[]): RankedBrand[] {
+  const best = new Map<string, { name: string; score: number; first: number }>();
+  products.forEach((p, i) => {
+    const raw = p.brand.trim();
+    if (!raw || !Number.isFinite(p.score)) return;
+    const key = slugify(raw);
+    if (!key) return;
+    const current = best.get(key);
+    if (!current) {
+      best.set(key, { name: brands[key] ?? raw, score: p.score, first: i });
+    } else if (p.score > current.score) {
+      current.score = p.score;
     }
-  }
-  return { title: compose(), dropped };
+  });
+  return [...best.values()]
+    .sort((a, b) => b.score - a.score || a.first - b.first)
+    .map(({ name, score }) => ({ name, score }));
 }
+
+// ---- segment resolver -------------------------------------------------------
+
+// Exact slug first; then without a trailing "-N" (staging has "mobil-1").
+function matchSlug<T>(slug: string, options: Record<string, T>): string | undefined {
+  if (Object.hasOwn(options, slug)) return slug;
+  const stripped = slug.replace(/-\d+$/, "");
+  return stripped !== slug && Object.hasOwn(options, stripped) ? stripped : undefined;
+}
+
+const isVehicleBrandAnywhere = (slug: string) =>
+  Object.values(vehicleTypes).some((t) => matchSlug(slug, t.brands));
+const isVehicleModelAnywhere = (slug: string) =>
+  Object.values(vehicleTypes).some((t) =>
+    Object.values(t.brands).some((b) => matchSlug(slug, b.models))
+  );
+
+type Resolved = {
+  type: LevelType;
+  slug: string; // as typed (lowercased), used for hrefs and canonical
+  key: string; // catalog key it matched
+  name: string;
+};
+
+type ResolveResult =
+  | { ok: true; levels: Resolved[]; suffixMatches: Resolved[] }
+  | { ok: false; reason: NotFoundReason; slug: string };
+
+// resolveSegmentLevels: K first, then T → B → M in order, P (product brand)
+// allowed after any of them but only as the last segment. At each position
+// the next vehicle level is tried before product brand.
+export function resolveSegments(segments: string[]): ResolveResult {
+  if (segments.length > MAX_SEGMENTS) {
+    return { ok: false, reason: "tooManySegments", slug: segments[MAX_SEGMENTS] };
+  }
+  const levels: Resolved[] = [];
+  const suffixMatches: Resolved[] = [];
+  const push = (type: LevelType, slug: string, key: string, name: string) => {
+    const level = { type, slug, key, name };
+    levels.push(level);
+    if (key !== slug) suffixMatches.push(level);
+  };
+
+  const [first, ...rest] = segments;
+  const cat = matchSlug(first, categories);
+  if (!cat) return { ok: false, reason: "firstNotCategory", slug: first };
+  push("category", first, cat, categories[cat]);
+
+  let typeKey: string | undefined;
+  let brandKey: string | undefined;
+
+  for (const seg of rest) {
+    const state = levels[levels.length - 1].type;
+    if (state === "brand") return { ok: false, reason: "brandNotLast", slug: seg };
+
+    if (state === "category") {
+      const k = matchSlug(seg, vehicleTypes);
+      if (k) {
+        typeKey = k;
+        push("vehicleType", seg, k, vehicleTypes[k].name);
+        continue;
+      }
+    } else if (state === "vehicleType" && typeKey) {
+      const k = matchSlug(seg, vehicleTypes[typeKey].brands);
+      if (k) {
+        brandKey = k;
+        push("vehicleBrand", seg, k, vehicleTypes[typeKey].brands[k].name);
+        continue;
+      }
+    } else if (state === "vehicleBrand" && typeKey && brandKey) {
+      const models = vehicleTypes[typeKey].brands[brandKey].models;
+      const k = matchSlug(seg, models);
+      if (k) {
+        push("vehicleModel", seg, k, models[k]);
+        continue;
+      }
+    }
+
+    const p = matchSlug(seg, brands);
+    if (p) {
+      push("brand", seg, p, brands[p]);
+      continue;
+    }
+
+    // Nothing fits here; say why as precisely as we can.
+    let reason: NotFoundReason = "unknownSlug";
+    if (matchSlug(seg, vehicleTypes) || matchSlug(seg, categories)) {
+      reason = "wrongOrder";
+    } else if (isVehicleBrandAnywhere(seg)) {
+      reason =
+        state === "category"
+          ? "vehicleBrandNeedsType"
+          : state === "vehicleType"
+            ? "notUnderParent"
+            : "wrongOrder";
+    } else if (isVehicleModelAnywhere(seg)) {
+      reason =
+        state === "category" || state === "vehicleType"
+          ? "vehicleModelNeedsBrand"
+          : state === "vehicleBrand"
+            ? "notUnderParent"
+            : "wrongOrder";
+    }
+    return { ok: false, reason, slug: seg };
+  }
+  return { ok: true, levels, suffixMatches };
+}
+
+// vehicleName: "brand model" once a vehicle brand is known (the type is
+// dropped), otherwise the type name.
+function vehicleNameOf(levels: Resolved[]): string {
+  const brand = levels.find((l) => l.type === "vehicleBrand");
+  if (brand) {
+    const model = levels.find((l) => l.type === "vehicleModel");
+    return [brand.name, model?.name].filter(Boolean).join(" ");
+  }
+  return levels.find((l) => l.type === "vehicleType")?.name ?? "";
+}
+
+function pageNameOf(levels: Resolved[]): string {
+  const cat = levels.find((l) => l.type === "category")?.name;
+  const brand = levels.find((l) => l.type === "brand")?.name;
+  return [cat, vehicleNameOf(levels), brand].filter(Boolean).join(" ");
+}
+
+// ---- title ------------------------------------------------------------------
+
+// Cuts the dynamic part word by word and adds "…" until it fits; the tail
+// (" Halaman N | {brand} ") is never cut.
+function fitTitle(dynamic: string, tail: string, max: number): { title: string; truncated: boolean } {
+  if ((dynamic + tail).length <= max) return { title: dynamic + tail, truncated: false };
+  const words = dynamic.split(" ");
+  while (words.length > 1) {
+    words.pop();
+    const candidate = `${words.join(" ")}…${tail}`;
+    if (candidate.length <= max) return { title: candidate, truncated: true };
+  }
+  return { title: `${words[0]}…${tail}`, truncated: true };
+}
+
+// ---- main -------------------------------------------------------------------
 
 export function resolveExpected(
   path: string,
@@ -223,8 +417,12 @@ export function resolveExpected(
   const [rawPathname, query] = splitPath(path);
   const params = new URLSearchParams(query);
   const page = getPage(path);
-  const price = formatRupiah(response.minPrice);
   const inStock = Math.max(0, response.totalProducts - response.outOfStock);
+
+  const topBrands = rankBrands(response.products);
+  const suffixBrand = topBrands[0]?.name ?? FALLBACK_SUFFIX_BRAND;
+  // The site's suffix is " | {brand} ", trailing space included.
+  const tail = `${page >= 2 ? ` Halaman ${page}` : ""} | ${suffixBrand} `;
   const descPage = page >= 2 ? ` (Halaman ${page})` : "";
 
   const rawPage = params.get("page");
@@ -235,198 +433,274 @@ export function resolveExpected(
   if (sort !== null && !sortOptions.some((o) => o.value === sort)) {
     notes.push({ key: "unknownSort", params: { value: sort } });
   }
+  if (topBrands.length) {
+    notes.push({
+      key: "topBrandsRanked",
+      params: { brands: topBrands.map((b) => `${b.name} (${b.score})`).join(", ") },
+    });
+  } else {
+    notes.push({ key: "topBrandsEmpty", params: { fallback: FALLBACK_SUFFIX_BRAND } });
+  }
 
-  // Search wins over everything else: it's a free-text result list, not a
-  // PLP, so it never gets its own canonical.
+  // Search wins over everything else: a free-text result list, not a PLP.
   const search = params.get("search")?.trim();
   if (search) {
-    const title = `Pencarian ${titleCase(search)}${page >= 2 ? ` Halaman ${page}` : ""} | ${SITE_NAME}`;
     notes.push({ key: "search" });
     return {
+      status: "ok",
       kind: "search",
-      level: 0,
-      title,
+      level: null,
+      pattern: "",
+      levels: [],
+      h1: null,
+      introTitle: null,
+      breadcrumb: [],
+      title: `Pencarian ${titleCase(search)}${tail}`,
       titleTemplate: "search",
       titleLimitApplies: false,
-      droppedWords: [],
-      description: `Hasil pencarian untuk ${search}. Temukan produk dan sparepart original pilihan terbaik dengan garansi resmi hanya di ${SITE_NAME}.${descPage}`,
+      description: `Hasil pencarian untuk ${search}. ${DEFAULT_DESCRIPTION}${descPage}`,
       descriptionTemplate: "search",
-      index: "-",
-      follow: "follow",
+      robots: null,
       canonical: PRODUCTS,
       canonicalIsSelf: path === PRODUCTS,
       internalLink: false,
+      topBrands,
       notes,
     };
   }
 
-  // --- Work out the category / vehicle / brand the URL asks for. ---
-  const segments = rawPathname.split("/").filter(Boolean).slice(1);
-  let category: string | undefined;
-  const pathVehicles: string[] = [];
-  const pathBrands: string[] = [];
+  // --- Resolve the path segments. ---
+  const typedSegments = rawPathname.split("/").filter(Boolean).slice(1);
+  const segments = typedSegments.map((s) => s.toLowerCase());
+  const isLowercase = typedSegments.every((s, i) => s === segments[i]);
 
-  if (segments.length > 3) {
-    notes.push({ key: "tooManySegments" });
+  let resolved: Resolved[] = [];
+  if (segments.length) {
+    const result = resolveSegments(segments);
+    if (!result.ok) {
+      return { status: "notFound", reason: result.reason, params: { slug: result.slug }, notes };
+    }
+    resolved = result.levels;
+    for (const l of result.suffixMatches) {
+      notes.push({ key: "slugSuffixMatched", params: { slug: l.slug, name: l.name } });
+    }
   }
-  segments.slice(0, 3).forEach((seg, i) => {
-    if (i === 0) {
-      category = seg;
-      if (!categories[seg]) {
-        notes.push({ key: "unknownCategory", params: { slug: seg } });
-      }
-      return;
-    }
-    if (vehicles[seg]) {
-      if (pathBrands.length) {
-        notes.push({ key: "wrongOrder" });
-      }
-      pathVehicles.push(seg);
-    } else if (brands[seg]) {
-      pathBrands.push(seg);
-    } else {
-      notes.push({ key: "unknownSegment", params: { slug: seg } });
-    }
-  });
 
-  const queryCategory = params.get("category");
+  // --- Fold ?category= and ?brand= into the official (canonical) URL. ---
+  let official = resolved;
+  let brandPage: string | undefined; // product brand key for /products?brand=
+
+  const queryCategory = params.get("category")?.trim().toLowerCase();
   if (queryCategory) {
-    if (category) {
+    if (official.length) {
       notes.push({ key: "categoryQueryIgnored" });
     } else {
-      category = queryCategory;
-      notes.push({ key: "categoryQueryPromoted", params: { slug: queryCategory } });
+      const k = matchSlug(queryCategory, categories);
+      if (k) {
+        official = [{ type: "category", slug: queryCategory, key: k, name: categories[k] }];
+        notes.push({ key: "categoryQueryPromoted", params: { slug: queryCategory } });
+      } else {
+        notes.push({ key: "unknownCategoryQuery", params: { slug: queryCategory } });
+      }
     }
   }
 
-  const vehicleList = unique([...pathVehicles, ...splitList(params.get("vehicle"))]);
-  const brandList = unique([...pathBrands, ...splitList(params.get("brand"))]);
-  for (const v of vehicleList) {
-    if (!vehicles[v]) notes.push({ key: "unknownVehicle", params: { slug: v } });
+  const queryBrands = splitList(params.get("brand"));
+  const hasPathBrand = official.some((l) => l.type === "brand");
+  if (queryBrands.length > 1) {
+    notes.push({ key: "multiBrand" });
+  } else if (queryBrands.length === 1) {
+    const slug = queryBrands[0];
+    const k = matchSlug(slug, brands);
+    if (!k) {
+      notes.push({ key: "unknownBrandQuery", params: { slug } });
+    } else if (hasPathBrand) {
+      notes.push({ key: "brandQueryIgnored" });
+    } else if (official.length) {
+      official = [...official, { type: "brand", slug, key: k, name: brands[k] }];
+      notes.push({ key: "brandQueryPromoted", params: { slug } });
+    } else {
+      brandPage = slug;
+    }
   }
-  for (const b of brandList) {
-    if (!brands[b]) notes.push({ key: "unknownBrand", params: { slug: b } });
+  if (params.has("vehicle")) notes.push({ key: "vehicleQueryIgnored" });
+
+  // --- Canonical: official path + price filters + page ≥ 2. ---
+  const kept = new URLSearchParams();
+  if (brandPage) kept.set("brand", brandPage);
+  let hasPriceFilter = false;
+  params.forEach((value, key) => {
+    if (PRICE_PARAMS.includes(key) && Number(value) > 0) {
+      kept.set(key, value);
+      hasPriceFilter = true;
+    }
+  });
+  if (page >= 2) kept.set("page", String(page));
+  const base = official.length ? `${PRODUCTS}/${official.map((l) => l.slug).join("/")}` : PRODUCTS;
+  const keptQuery = serializeQuery(kept);
+  const canonical = keptQuery ? `${base}?${keptQuery}` : base;
+  const canonicalIsSelf = canonical === path;
+
+  const isLeveling = official.length > 0;
+  if (isLeveling && response.totalProducts === 0 && !response.internalLink) {
+    return { status: "notFound", reason: "emptyWithoutInternalLink", params: {}, notes };
   }
 
-  // Several values for one filter, or brand + vehicle with no category,
-  // have no PLP of their own: noindex, canonical to the nearest real PLP.
-  const multiValue = vehicleList.length > 1 || brandList.length > 1;
-  const comboWithoutCategory = !category && vehicleList.length > 0 && brandList.length > 0;
-  const vehicle = vehicleList.length === 1 && !comboWithoutCategory ? vehicleList[0] : undefined;
-  const brand = brandList.length === 1 && !comboWithoutCategory ? brandList[0] : undefined;
-
-  let canonical: string;
-  let index: IndexStatus;
-
-  if (multiValue || comboWithoutCategory) {
-    canonical = officialPath(category, vehicle, brand);
-    index = "noindex";
-    notes.push({ key: multiValue ? "multiValue" : "comboWithoutCategory" });
-  } else {
-    canonical = withPage(officialPath(category, vehicle, brand), page);
-    if (canonical === path) {
-      const okCount = response.totalProducts >= thresholds.minProducts;
-      const stockPercent = response.totalProducts > 0 ? (inStock / response.totalProducts) * 100 : 0;
-      const okStock = stockPercent >= thresholds.minInStockPercent;
-      index = okCount && okStock ? "index" : "noindex";
+  // --- Robots: only on a self-canonical, lowercase URL. ---
+  let robots: Robots = null;
+  const oosPercent =
+    response.totalProducts > 0 ? (response.outOfStock / response.totalProducts) * 100 : 0;
+  if (canonicalIsSelf && isLowercase) {
+    if (hasPriceFilter) {
+      robots = "noindex, follow";
+      notes.push({ key: "robotsPriceFilter" });
+    } else if (response.totalProducts < thresholds.minProducts) {
+      robots = "noindex, follow";
       notes.push({
-        key: "indexRule",
-        params: {
-          total: response.totalProducts,
-          totalOp: okCount ? "≥" : "<",
-          minProducts: thresholds.minProducts,
-          stock: Math.round(stockPercent),
-          stockOp: okStock ? "≥" : "<",
-          minStock: thresholds.minInStockPercent,
-          index,
-        },
+        key: "robotsTooFew",
+        params: { total: response.totalProducts, min: thresholds.minProducts },
+      });
+    } else if (oosPercent >= thresholds.maxOutOfStockPercent) {
+      robots = "follow";
+      notes.push({
+        key: "robotsOutOfStock",
+        params: { percent: Math.round(oosPercent), max: thresholds.maxOutOfStockPercent },
       });
     } else {
-      index = "-";
-      if (sort !== null) notes.push({ key: "sortVariant" });
-      if (rawPage === "1") notes.push({ key: "pageOneVariant" });
-      notes.push({ key: "variant" });
+      robots = "index, follow";
+      notes.push({
+        key: "robotsIndex",
+        params: {
+          total: response.totalProducts,
+          min: thresholds.minProducts,
+          percent: Math.round(oosPercent),
+          max: thresholds.maxOutOfStockPercent,
+        },
+      });
     }
+  } else {
+    if (!isLowercase) notes.push({ key: "notLowercase" });
+    if (sort !== null) notes.push({ key: "sortVariant" });
+    if (rawPage === "1") notes.push({ key: "pageOneVariant" });
+    notes.push({ key: "variant" });
   }
+  if (isLeveling && response.totalProducts === 0) notes.push({ key: "emptyState" });
 
-  // --- Metadata, built from the canonical entities. ---
-  const catName = category ? (categories[category] ?? humanize(category)) : undefined;
-  const vehicleName = vehicle ? (vehicles[vehicle] ?? humanize(vehicle)) : undefined;
-  const brandName = brand ? (brands[brand] ?? humanize(brand)) : undefined;
-  const catLower = (catName ?? "Sparepart").toLowerCase();
+  // --- UI + metadata, from the official entities. ---
+  const levels: Level[] = official.map((l, i) => {
+    const upTo = official.slice(0, i + 1);
+    return {
+      type: l.type,
+      slug: l.slug,
+      name: l.name,
+      pageName: pageNameOf(upTo),
+      href: `${PRODUCTS}/${upTo.map((x) => x.slug).join("/")}`,
+    };
+  });
 
-  // In-stock count shown as "N+ pilihan" on brand/vehicle descriptions.
+  const price = formatRupiah(response.minPrice);
   const bucket = choiceBucket(inStock);
+  const max = thresholds.titleMaxLength;
 
   let kind: PageKind;
-  let level = 0;
-  let titleWords: string[];
+  let h1: string | null;
+  let introTitle: string | null = null;
+  let breadcrumb: Crumb[];
+  let dynamic: string;
   let titleTemplate: TitleTemplate;
   let description: string;
   let descriptionTemplate: DescriptionTemplate;
 
-  if (!category && !vehicleName && !brandName) {
-    kind = "products";
-    titleWords = ["Produk", "Otomotif", "Original"];
-    titleTemplate = "products";
-    description = `Temukan produk dan sparepart original pilihan terbaik dengan garansi resmi hanya di ${SITE_NAME}.`;
-    descriptionTemplate = "products";
-  } else if (!category && brandName) {
+  if (isLeveling) {
+    kind = "leveling";
+    const catName = official[0].name;
+    const catLower = catName.toLowerCase();
+    const brandName = official.find((l) => l.type === "brand")?.name;
+    const vehicleName = vehicleNameOf(official);
+
+    h1 = levels[levels.length - 1].pageName;
+    const what = [catName, brandName].filter(Boolean).join(" ");
+    introTitle = `Rekomendasi ${what}${vehicleName ? ` untuk ${vehicleName}` : ""}`;
+    breadcrumb = [
+      { label: "Beranda", href: "/" },
+      { label: "Semua Produk", href: PRODUCTS },
+      ...levels.map((l, i) =>
+        i === levels.length - 1 ? { label: l.pageName } : { label: l.pageName, href: l.href }
+      ),
+    ];
+
+    if (vehicleName) {
+      const entities = [catName, vehicleName, brandName].filter(Boolean).join(" ");
+      dynamic = `Jual ${entities} Berkualitas Original`;
+      titleTemplate = "vehicle";
+      if ((dynamic + tail).length > max) {
+        dynamic = entities;
+        titleTemplate = "vehicleShort";
+        notes.push({ key: "titleShortVersion", params: { max } });
+      }
+      const count = brandName && bucket ? `${bucket}+ ` : "";
+      const forWhat = [vehicleName, brandName].filter(Boolean).join(" ");
+      description = `Cari ${catLower} untuk ${forWhat}? Pilih ${count}${catLower} original sesuai spesifikasi, bergaransi resmi, mulai ${formatRupiah(response.minPrice, { spaced: true })}.`;
+      descriptionTemplate = "vehicle";
+    } else {
+      dynamic = `Jual ${what} Berkualitas Original`;
+      titleTemplate = "category";
+      if (brandName) {
+        description = `Belanja ${catLower} ${brandName} original untuk mobil dan motor. Bergaransi resmi, mulai ${price}.`;
+        descriptionTemplate = "categoryBrand";
+      } else {
+        const list = topBrands.slice(0, 2).map((b) => b.name).join(", ");
+        description = `Belanja ${catLower} original untuk mobil dan motor${list ? `: ${list}, dan lainnya` : ""}. Bergaransi resmi, mulai ${price}.`;
+        descriptionTemplate = "category";
+      }
+    }
+  } else if (brandPage) {
     kind = "brand";
-    titleWords = ["Jual", "Produk", brandName, "Berkualitas", "Original"];
+    const brandName = brands[matchSlug(brandPage, brands)!];
+    h1 = brandName;
+    breadcrumb = [
+      { label: "Beranda", href: "/" },
+      { label: "Semua Produk", href: PRODUCTS },
+      { label: brandName },
+    ];
+    dynamic = `Jual Produk ${brandName} Berkualitas Original`;
     titleTemplate = "brand";
     const choices = bucket ? `${bucket}+ pilihan bergaransi resmi` : "Bergaransi resmi";
     description = `Belanja produk ${brandName} original untuk mobil dan motor. ${choices}, mulai ${price}.`;
     descriptionTemplate = "brand";
   } else {
-    kind = category ? "leveling" : "vehicle";
-    level = category ? [category, vehicleName, brandName].filter(Boolean).length : 0;
-    titleWords = ["Jual", catName ?? "Sparepart", vehicleName, brandName, "Berkualitas", "Original"].filter(
-      (w): w is string => Boolean(w)
-    );
-    titleTemplate = "leveling";
-
-    if (vehicleName) {
-      const choices = bucket ? `${bucket}+ ${catLower}` : catLower;
-      description = `Cari ${catLower}${brandName ? ` ${brandName}` : ""} untuk ${vehicleName.toLowerCase()}? Pilih ${choices} original sesuai spesifikasi, bergaransi resmi, mulai ${price}.`;
-      descriptionTemplate = "vehicle";
-    } else if (brandName) {
-      const choices = bucket ? `${bucket}+ pilihan` : "Pilihan";
-      description = `Beli ${catLower} ${brandName} original. ${choices} bergaransi resmi, mulai ${price}.`;
-      descriptionTemplate = "categoryBrand";
-    } else {
-      const topBrands = response.topBrands.trim();
-      description = `Belanja ${catLower} original untuk mobil dan motor${topBrands ? `: ${topBrands}, dan lainnya` : ""}. Bergaransi resmi, mulai ${price}.`;
-      descriptionTemplate = "category";
-    }
+    kind = "products";
+    h1 = "Semua Produk";
+    breadcrumb = [];
+    dynamic = "Produk Otomotif Original";
+    titleTemplate = "products";
+    description = DEFAULT_DESCRIPTION;
+    descriptionTemplate = "products";
   }
 
-  const { title, dropped } = buildTitle(titleWords, page, thresholds.titleMaxLength);
-  if (dropped.length) {
-    notes.push({
-      key: "titleWordsDropped",
-      params: { max: thresholds.titleMaxLength, words: dropped.join(", ") },
-    });
-  }
-  if (title.length > thresholds.titleMaxLength) {
-    notes.push({ key: "titleStillLong", params: { length: title.length } });
-  }
+  const { title, truncated } = fitTitle(dynamic, tail, max);
+  if (truncated) notes.push({ key: "titleTruncated", params: { max } });
+  if (title.length > max) notes.push({ key: "titleStillLong", params: { length: title.length } });
 
   return {
+    status: "ok",
     kind,
-    level,
+    level: isLeveling ? official.length : brandPage ? null : 0,
+    pattern: official.map((l) => LEVEL_CODE[l.type]).join("/"),
+    levels,
+    h1,
+    introTitle,
+    breadcrumb,
     title,
     titleTemplate,
     titleLimitApplies: true,
-    droppedWords: dropped,
     description: description + descPage,
     descriptionTemplate,
-    index,
-    follow: "follow",
+    robots,
     canonical,
-    canonicalIsSelf: canonical === path,
-    // Only leveling pages and brand PLPs link out to deeper listings.
-    internalLink: Boolean(category) || brandList.length > 0,
+    canonicalIsSelf,
+    internalLink: (isLeveling || Boolean(brandPage)) && response.internalLink,
+    topBrands,
     notes,
   };
 }

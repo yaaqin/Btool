@@ -187,44 +187,52 @@
     },
     "seoDevelopment": {
       "title": "SEO Development: how the expected output is built",
-      "intro": "The SEO Development page takes a /products path plus a mocked listing response (total products, out-of-stock count, lowest price, top brands) and works out what the page should serve. The rules below run top to bottom; the first one that decides something wins. The generated title and description are always Indonesian, since they're the site's own content.",
+      "intro": "The SEO Development page takes a /products path plus a mocked listing response (total products, out-of-stock count, lowest price, whether internalLink is present, and the products with their scores) and works out what the page should serve: 404 or not, H1, breadcrumb, title, description, robots and canonical. It follows \"PLP 5 Level — Acuan Teknis Path, Data, dan SEO\" v1.0 (2 December 2026). The generated title and description are always Indonesian, since they're the site's own content.",
       "flowTitle": "Flow",
       "flow": [
         {
           "title": "1. Validate the path",
-          "body": "The path must start with / and with /products. Anything else shows an error and no result."
+          "body": "The path must start with / and /products. Anything else shows an error and no result."
         },
         {
           "title": "2. Search goes first",
-          "body": "If there's a ?search= query, the page is a search result: canonical is /products, robots is \"-\" (follows canonical), no internal links, and the title has no length limit. Nothing below applies."
+          "body": "With a ?search= query the page is a search result: canonical to /products, no meta robots, no internal links, and no title length limit. The rules below don't apply."
         },
         {
-          "title": "3. Read the path",
-          "body": "Segments after /products are read as /products/{category}/{vehicle}/{brand}. The first segment is the category; the next ones are classified by the known slug lists (vehicle: mobil, motor; brands: gs-astra, incoe, …). Unknown segments are ignored with a note, more than 3 segments are cut off, and brand-before-vehicle is flagged as the wrong order."
+          "title": "3. Resolve the segments (5 levels)",
+          "body": "Segment order: /products/{category}/{vehicleType}/{vehicleBrand}/{vehicleModel}/{productBrand} (K/T/B/M/P). The first segment must be a category. T only after K, B only after T, M only after B. The product brand (P) may follow any segment but must be last. At each position the slug is tried as the next vehicle level first, then as a product brand. A slug that doesn't match exactly is retried without a numeric suffix (-1, -2), so mobil-1 → Mobil. More than 5 segments, a wrong order or an unknown slug → 404."
         },
         {
-          "title": "4. Fold query filters in",
-          "body": "?category=, ?vehicle= and ?brand= are merged with the path. A category from the query only counts when the path has none. Other params (utm, etc.) are ignored."
+          "title": "4. Fold in ?category= and ?brand=",
+          "body": "?category= is only used when the path has no segments. A single ?brand= becomes the last segment (/products/aki?brand=gs-astra → /products/aki/gs-astra); without a category it's the brand page /products?brand=…. More than one brand is dropped from the canonical. ?vehicle= is no longer used."
         },
         {
-          "title": "5. Pick the canonical",
-          "body": "The canonical is the one official URL for that combination: /products/{category}/{vehicle}/{brand}, or /products?brand=… / /products?vehicle=… when there's no category. ?page=N is kept from page 2 onward; sort and page=1 are dropped. A filter with several values (brand=a,b), or brand + vehicle without a category, has no PLP: robots noindex, canonical to the nearest real PLP."
+          "title": "5. Work out the canonical",
+          "body": "A segment path is always canonical to itself (lowercased), without sort, pageSize and the like. Price filters (price, priceMin, priceMax > 0) and ?page=N from page 2 on are kept."
         },
         {
-          "title": "6. Decide index / noindex",
-          "body": "Only when the canonical equals the typed path (self). It's index when total products ≥ the minimum (default 3) and the in-stock share ≥ the minimum (default 50%), otherwise noindex. When the canonical points elsewhere the URL is a variant and robots is \"-\": no meta robots at all (not a lone follow tag, since without a tag the default is already index, follow), just the canonical. Otherwise follow is always on."
+          "title": "6. 404 and empty state",
+          "body": "A valid path with 0 products: if BE sent internalLink, an empty state is shown (robots noindex, follow); otherwise HTTP 404."
         },
         {
-          "title": "7. Internal links",
-          "body": "true only for leveling pages (there's a category) or when a brand filter is present. /products, vehicle-only pages and search get false."
+          "title": "7. Robots",
+          "body": "Only set when the canonical equals the path (self) and the path is lowercase. In order: price filter → noindex, follow; total products < the minimum (default 3) → noindex, follow; out of stock ≥ the limit (default 50%) → follow only; otherwise index, follow. Variant URLs get no meta robots, just the canonical."
         },
         {
-          "title": "8. Build the title",
-          "body": "The template is chosen from the canonical entities (table below). From page 2 on, \" Halaman N\" goes before \" | Astra Otopart\". If the title is longer than the limit (default 60), \"Berkualitas\" is removed first, then \"Jual\". Search titles are exempt."
+          "title": "8. H1, intro, breadcrumb",
+          "body": "vehicleName = vehicle brand + model when there's a vehicle brand (the type is dropped), otherwise the type name. Each level's pageName = category + vehicleName + product brand up to that level, so \"Aki Mobil\" becomes \"Aki Toyota\". H1 = the last level's pageName. Intro: \"Rekomendasi {category productBrand} untuk {vehicleName}\". Breadcrumb: Beranda › Semua Produk › each level's pageName, last item unlinked."
         },
         {
-          "title": "9. Build the description",
-          "body": "One of six templates (table below), also chosen from the canonical entities. The Vehicle, Category + Brand and Brand templates show the in-stock count rounded down to 20+, 50+, 100+, 150+, then every 50; with 20 or fewer in stock the number is left out. From page 2 on, \" (Halaman N)\" is appended."
+          "title": "9. Brand scoring → title suffix",
+          "body": "Brands are ordered by their best product score (ties: first appearance). The top brand becomes the title suffix \" | {brand} \" (with a trailing space, as in the site's code) in place of the store name; with no scored products it falls back to Astra Otoparts. The top two brands also appear in the category description."
+        },
+        {
+          "title": "10. Build the title",
+          "body": "From page 2 on, \" Halaman N\" goes before the suffix. Vehicle pages: if the full title is over the limit (default 60, suffix included), the short version without \"Jual\" and \"Berkualitas Original\" is used. If it's still too long, the dynamic part is cut word by word and \"…\" added; the suffix is never cut. Search titles are exempt."
+        },
+        {
+          "title": "11. Build the description",
+          "body": "The template is chosen from the canonical entities (table below). Vehicle pages format the price as \"Rp 250.000\" (with a space) and show the rounded in-stock count (20+, 50+, 100+, …) only when there's a product brand; other pages use \"Rp250.000\". From page 2 on, \" (Halaman N)\" is appended."
         }
       ],
       "templatesTitle": "Templates",
@@ -232,14 +240,14 @@
       "descriptionTemplatesLabel": "Meta description",
       "columnTemplate": "Template",
       "columnPattern": "Pattern",
-      "configNote": "Thresholds come from server env vars, read per request (restart, no rebuild): SEO_DEV_TITLE_MAX_LENGTH (default 60), SEO_DEV_MIN_PRODUCTS (default 3), SEO_DEV_MIN_IN_STOCK_PERCENT (default 50)."
+      "configNote": "Thresholds come from server env vars, read per request (restart, no rebuild): SEO_DEV_TITLE_MAX_LENGTH (default 60), SEO_DEV_MIN_PRODUCTS (default 3), SEO_DEV_MAX_OUT_OF_STOCK_PERCENT (default 50)."
     }
   },
   "seoDevelopmentPage": {
-    "metaDescription": "Simulate the title, description, robots, canonical and internal links for Astra Otopart /products pages.",
+    "metaDescription": "Simulates 404, H1, breadcrumb, title, description, robots and canonical for Astra Otopart's 5-level /products pages.",
     "hero": {
       "title": "SEO Development",
-      "description": "Simulates the SEO output of a /products page: set the listing response, type a path, and see the title, description, robots, canonical and internal links the page should serve."
+      "description": "Simulate a 5-level /products page: set the listing response and product scores, type a path, and see whether it's a 404 plus the H1, breadcrumb, title, description, robots and canonical it should serve."
     },
     "path": {
       "title": "Path",
@@ -249,7 +257,8 @@
       "errors": {
         "mustStartWithSlash": "The path must start with /",
         "productsOnly": "Only /products paths are supported (e.g. /products/aki)"
-      }
+      },
+      "notFoundExamples": "404 examples"
     },
     "response": {
       "title": "Response (current state)",
@@ -258,7 +267,17 @@
       "inStock": "In stock: {inStock} of {total} ({percent}%)",
       "stockError": "Out of stock can't be greater than total products.",
       "sortTitle": "Sort",
-      "sortHint": "changes ?sort= in the path"
+      "sortHint": "changes ?sort= in the path",
+      "internalLink": "BE sends internalLink",
+      "internalLinkHint": "decides 404 vs empty state at 0 products",
+      "productsTitle": "Products and scores",
+      "productsHint": "brands are ranked by their best product score",
+      "brand": "Brand",
+      "score": "Score",
+      "addProduct": "Add product",
+      "remove": "Remove",
+      "ranking": "Brand ranking: {list}",
+      "rankingEmpty": "No scored products yet; the title suffix uses {fallback}."
     },
     "expected": {
       "title": "Expected",
@@ -267,26 +286,31 @@
       "metaDescription": "Meta description",
       "template": "Template {name}",
       "noLengthLimit": "no length limit",
-      "dropped": "removed: {words}",
       "robots": "Robots",
-      "robotsUnset": "no meta robots (defaults to index, follow), follows canonical",
+      "robotsUnset": "no meta robots, follows the canonical",
       "internalLink": "Render internal link",
       "canonical": "Canonical",
       "notes": "Why",
-      "rules": "Rules: index when total products ≥ {minProducts} and in stock ≥ {minStock}% · title max {maxTitle} characters (except search)."
+      "rules": "Rules: noindex with a price filter or total products < {minProducts} · follow only when out of stock ≥ {maxOos}% · title max {maxTitle} characters including the suffix (search exempt).",
+      "h1": "H1",
+      "intro": "Intro title",
+      "breadcrumb": "Breadcrumb",
+      "notFound": "404 Not Found",
+      "trailingSpace": "ends with a space"
     },
     "kinds": {
       "products": "Products (L0)",
-      "brand": "Brand",
-      "vehicle": "Vehicle",
+      "brand": "Brand page (BR)",
       "search": "Search",
-      "leveling": "Leveling (L{level})"
+      "leveling": "Level {level} · {pattern}"
     },
     "titleTemplates": {
       "products": "Products",
       "brand": "Brand",
-      "leveling": "Leveling",
-      "search": "Search"
+      "search": "Search",
+      "category": "Category",
+      "vehicle": "Vehicle",
+      "vehicleShort": "Vehicle (short)"
     },
     "descriptionTemplates": {
       "products": "Products",
@@ -300,22 +324,40 @@
       "invalidPage": "page={value} is invalid, treated as page 1.",
       "unknownSort": "sort={value} isn't a known sort option.",
       "search": "Search query present: canonical points to /products and the title length limit doesn't apply.",
-      "tooManySegments": "More than 3 segments after /products; the rest are ignored.",
-      "unknownCategory": "Category \"{slug}\" is unknown; in production this should ideally be a 404.",
-      "wrongOrder": "Segment order is wrong (should be category/vehicle/brand); ideally a 308 redirect.",
-      "unknownSegment": "Segment \"{slug}\" isn't a known vehicle or brand; ignored.",
-      "categoryQueryIgnored": "The category query is ignored because the path already has a category.",
+      "slugSuffixMatched": "\"{slug}\" matched \"{name}\" after dropping the numeric suffix.",
       "categoryQueryPromoted": "category={slug} moves into the path as /products/{slug}.",
-      "unknownVehicle": "Vehicle \"{slug}\" is unknown.",
-      "unknownBrand": "Brand \"{slug}\" is unknown.",
-      "multiValue": "A filter with more than one value isn't a PLP: noindex, canonical to the nearest PLP.",
-      "comboWithoutCategory": "Brand + vehicle without a category isn't a PLP: noindex, canonical to /products.",
-      "indexRule": "Total products {total} {totalOp} {minProducts}, in stock {stock}% {stockOp} {minStock}% → {index}.",
+      "categoryQueryIgnored": "The category query is ignored because the path already has segments.",
+      "unknownCategoryQuery": "category={slug} is unknown; ignored.",
+      "brandQueryPromoted": "brand={slug} moves into the path as the last segment.",
+      "brandQueryIgnored": "The brand query is ignored because the path already has a product brand.",
+      "unknownBrandQuery": "brand={slug} is unknown; ignored.",
+      "multiBrand": "More than one brand isn't a PLP: brands are dropped from the canonical.",
+      "vehicleQueryIgnored": "The vehicle query is no longer used; vehicles go in the path segments.",
+      "notLowercase": "The path isn't lowercase: canonical to the lowercase version, no meta robots.",
       "sortVariant": "Sort doesn't create a new page; canonical drops it.",
       "pageOneVariant": "page=1 is the first page; canonical drops it.",
-      "variant": "This URL is a variant; its index status follows the canonical.",
-      "titleWordsDropped": "Title is over {max} characters; removed \"{words}\".",
-      "titleStillLong": "Title is still {length} characters after removing every optional word."
+      "variant": "This URL is a variant: no meta robots, just the canonical.",
+      "robotsPriceFilter": "Price filter present → noindex, follow.",
+      "robotsTooFew": "Total products {total} < {min} → noindex, follow.",
+      "robotsOutOfStock": "Out of stock {percent}% ≥ {max}% → follow only.",
+      "robotsIndex": "Total products {total} ≥ {min} and out of stock {percent}% < {max}% → index, follow.",
+      "emptyState": "0 products but internalLink present: empty state is shown.",
+      "topBrandsRanked": "Brand ranking by score: {brands}. The top one is the title suffix.",
+      "topBrandsEmpty": "No scored products: the title suffix uses {fallback}.",
+      "titleShortVersion": "Full title is over {max} characters: using the short version.",
+      "titleTruncated": "Title still over {max} characters: the dynamic part is cut word by word.",
+      "titleStillLong": "Title is still {length} characters after cutting."
+    },
+    "notFound": {
+      "tooManySegments": "More than 5 segments (from \"{slug}\").",
+      "firstNotCategory": "First segment \"{slug}\" isn't a category. Brand pages use /products?brand=….",
+      "brandNotLast": "The product brand must be the last segment, but \"{slug}\" follows it.",
+      "vehicleBrandNeedsType": "Vehicle brand \"{slug}\" needs a vehicle type (mobil/motor) before it.",
+      "vehicleModelNeedsBrand": "Vehicle model \"{slug}\" needs a vehicle brand before it.",
+      "notUnderParent": "\"{slug}\" doesn't belong under the previous vehicle level.",
+      "wrongOrder": "Wrong segment order at \"{slug}\" (must be K/T/B/M/P).",
+      "unknownSlug": "Slug \"{slug}\" is unknown.",
+      "emptyWithoutInternalLink": "Valid path but 0 products and BE sent no internalLink."
     }
   }
 }
