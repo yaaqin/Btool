@@ -4,6 +4,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import type { Dictionary, Locale } from "@/i18n/dictionaries";
 import type { Theme } from "@/i18n/theme-constants";
 
+// Same pages as the side dock minus the crawler (that's the logo's home).
+// Only the two most used fit next to the toggles on a phone.
+const NAV = [
+  { href: "/metadata", labelKey: "metadata" },
+  { href: "/doc", labelKey: "docs" },
+] as const;
+
 export function Header({
   dict,
   locale,
@@ -16,7 +23,7 @@ export function Header({
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-card/60 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-        <div className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
             S
           </span>
@@ -26,32 +33,20 @@ export function Header({
               {dict.header.tagline}
             </p>
           </div>
-        </div>
+        </Link>
         <div className="flex items-center gap-2">
-          <Link
-            href="/metadata"
-            className="rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {dict.header.metadata}
-          </Link>
-          <Link
-            href="/seo-development"
-            className="hidden rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
-          >
-            {dict.header.seoDevelopment}
-          </Link>
-          <Link
-            href="/astra-otoshop"
-            className="hidden rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
-          >
-            {dict.header.caseStudy}
-          </Link>
-          <Link
-            href="/doc"
-            className="rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {dict.header.docs}
-          </Link>
+          {/* Phones only: from sm up the side dock (SideNav) has these. */}
+          <nav aria-label="Main" className="flex items-center sm:hidden">
+            {NAV.map(({ href, labelKey }) => (
+              <Link
+                key={href}
+                href={href}
+                className="rounded-full px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {dict.header[labelKey]}
+              </Link>
+            ))}
+          </nav>
           <LanguageSwitcher locale={locale} />
           <ThemeToggle
             theme={theme}
