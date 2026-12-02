@@ -23,6 +23,7 @@ import {
   type Thresholds,
 } from "@/lib/seo-development";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { BrandCombobox } from "@/components/seo-development/brand-combobox";
 
 // Inputs are kept as strings so a field can be cleared while typing
 // without snapping back to 0.
@@ -48,7 +49,7 @@ const INITIAL_DRAFT: ResponseDraft = {
   })),
 };
 
-const BRAND_OPTIONS_ID = "seo-dev-brand-options";
+const BRAND_OPTIONS = Object.values(brands);
 
 function fill(template: string, params: Record<string, string | number> = {}): string {
   return template.replace(/\{(\w+)\}/g, (match, key: string) =>
@@ -247,39 +248,40 @@ export function SeoDevelopmentWorkspace({
               {t.response.productsTitle}{" "}
               <span className="font-normal text-muted-foreground">· {t.response.productsHint}</span>
             </p>
-            <datalist id={BRAND_OPTIONS_ID}>
-              {Object.values(brands).map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-            <ul className="mt-2 flex flex-col gap-2">
-              {draft.products.map((p) => (
-                <li key={p.id} className="flex gap-2">
-                  <input
-                    type="text"
+            <div className={`mt-3 ${PRODUCT_ROW_CLASS} px-1 text-[11px] font-medium text-muted-foreground`}>
+              <span className="text-center">#</span>
+              <span>{t.response.brand}</span>
+              <span>{t.response.score}</span>
+              <span />
+            </div>
+            <ul className="mt-1.5 flex flex-col gap-2">
+              {draft.products.map((p, i) => (
+                <li key={p.id} className={PRODUCT_ROW_CLASS}>
+                  <span className="text-center font-mono text-xs text-muted-foreground">{i + 1}</span>
+                  <BrandCombobox
                     value={p.brand}
-                    list={BRAND_OPTIONS_ID}
-                    placeholder={t.response.brand}
-                    aria-label={t.response.brand}
-                    onChange={(e) => updateProduct(p.id, "brand", e.target.value)}
-                    className={INPUT_CLASS}
+                    options={BRAND_OPTIONS}
+                    placeholder="GS Astra"
+                    ariaLabel={t.response.brand}
+                    onChange={(v) => updateProduct(p.id, "brand", v)}
+                    inputClassName={INPUT_CLASS}
                   />
                   <input
                     type="number"
                     inputMode="decimal"
                     value={p.score}
-                    placeholder={t.response.score}
+                    placeholder="0"
                     aria-label={t.response.score}
                     onChange={(e) => updateProduct(p.id, "score", e.target.value)}
                     onWheel={(e) => e.currentTarget.blur()}
-                    className={`${INPUT_CLASS} w-28 shrink-0 ${NO_SPIN_CLASS}`}
+                    className={`${INPUT_CLASS} text-right font-mono ${NO_SPIN_CLASS}`}
                   />
                   <button
                     type="button"
                     onClick={() => removeProduct(p.id)}
                     aria-label={t.response.remove}
                     title={t.response.remove}
-                    className="shrink-0 rounded-lg border border-border px-3 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-critical-bg hover:text-critical"
                   >
                     ✕
                   </button>
@@ -513,6 +515,10 @@ function Breadcrumb({ items }: { items: Crumb[] }) {
     </ol>
   );
 }
+
+// # · brand · score · remove. Fixed columns so the brand field always gets
+// the free width and the score stays narrow.
+const PRODUCT_ROW_CLASS = "grid grid-cols-[1.5rem_minmax(0,1fr)_6rem_2.25rem] items-center gap-2";
 
 const NO_SPIN_CLASS =
   "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
