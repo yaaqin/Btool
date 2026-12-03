@@ -216,7 +216,7 @@
         },
         {
           "title": "7. Robots",
-          "body": "Only set when the canonical equals the path (self) and the path is lowercase. In order: price filter → noindex, follow; total products < the minimum (default 3) → noindex, follow; out of stock ≥ the limit (default 50%) → follow only; otherwise index, follow. Variant URLs get no meta robots, just the canonical."
+          "body": "Only set when the canonical equals the path (self) and the path is lowercase. In order: price filter → noindex, follow; total products < the minimum (default 3) → noindex, follow; out of stock ≥ the limit (default 50%) → noindex, follow (only when OOS validation is on); otherwise index, follow. Variant URLs get no meta robots, just the canonical."
         },
         {
           "title": "8. H1, intro, breadcrumb",
@@ -279,7 +279,7 @@
       "ranking": "Brand ranking: {list}",
       "rankingEmpty": "No scored products yet; the title suffix uses {fallback}.",
       "validateOos": "Validate by OOS",
-      "validateOosHint": "on: out of stock ≥ {max}% → follow only · off: indexed regardless of out of stock"
+      "validateOosHint": "on: out of stock ≥ {max}% → noindex, follow · off: indexed regardless of out of stock"
     },
     "expected": {
       "title": "Expected",
@@ -293,7 +293,7 @@
       "internalLink": "Render internal link",
       "canonical": "Canonical",
       "notes": "Why",
-      "rules": "Rules: noindex with a price filter or total products < {minProducts} · follow only when out of stock ≥ {maxOos}% · title max {maxTitle} characters including the suffix (search exempt).",
+      "rules": "Rules: noindex with a price filter or total products < {minProducts} · noindex when out of stock ≥ {maxOos}% · title max {maxTitle} characters including the suffix (search exempt).",
       "h1": "H1",
       "intro": "Intro title",
       "breadcrumb": "Breadcrumb",
@@ -342,7 +342,7 @@
       "variant": "This URL is a variant: no meta robots, just the canonical.",
       "robotsPriceFilter": "Price filter present → noindex, follow.",
       "robotsTooFew": "Total products {total} < {min} → noindex, follow.",
-      "robotsOutOfStock": "Out of stock {percent}% ≥ {max}% → follow only.",
+      "robotsOutOfStock": "Out of stock {percent}% ≥ {max}% → noindex, follow.",
       "robotsIndex": "Total products {total} ≥ {min} and out of stock {percent}% < {max}% → index, follow.",
       "emptyState": "0 products but internalLink present: empty state is shown.",
       "topBrandsRanked": "Brand ranking by score: {brands}. The top one is the title suffix.",

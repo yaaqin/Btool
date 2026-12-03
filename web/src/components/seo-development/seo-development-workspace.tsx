@@ -655,7 +655,7 @@ function Badge({ tone, children }: { tone: keyof typeof BADGE_TONES; children: R
 
 function RobotsBadge({ robots }: { robots: Robots }) {
   if (robots === null) return <Badge tone="muted">-</Badge>;
-  const tone = robots === "index, follow" ? "success" : robots === "follow" ? "muted" : "critical";
+  const tone = robots === "index, follow" ? "success" : "critical";
   return <Badge tone={tone}>{robots}</Badge>;
 }
 

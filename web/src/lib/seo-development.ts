@@ -22,7 +22,7 @@ export type Thresholds = {
   titleMaxLength: number;
   // Fewer products than this → noindex.
   minProducts: number;
-  // Out-of-stock share (0–100) at or above which the page gets "follow" only.
+  // Out-of-stock share (0–100) at or above which the page gets "noindex, follow".
   maxOutOfStockPercent: number;
 };
 
@@ -39,14 +39,14 @@ export type ListingResponse = {
 };
 
 export type ResolveOptions = {
-  // On: out of stock ≥ maxOutOfStockPercent → "follow" only. Off (default):
+  // On: out of stock ≥ maxOutOfStockPercent → "noindex, follow". Off (default):
   // out of stock is ignored, so even a fully out-of-stock page is indexed.
   validateOutOfStock?: boolean;
 };
 
 export type RankedBrand = { name: string; score: number };
 
-export type Robots = "index, follow" | "noindex, follow" | "follow" | null;
+export type Robots = "index, follow" | "noindex, follow" | null;
 
 export type LevelType = "category" | "vehicleType" | "vehicleBrand" | "vehicleModel" | "brand";
 
@@ -569,7 +569,7 @@ export function resolveExpected(
         params: { total: response.totalProducts, min: thresholds.minProducts },
       });
     } else if (validateOutOfStock && oosPercent >= thresholds.maxOutOfStockPercent) {
-      robots = "follow";
+      robots = "noindex, follow";
       notes.push({
         key: "robotsOutOfStock",
         params: { percent: Math.round(oosPercent), max: thresholds.maxOutOfStockPercent },

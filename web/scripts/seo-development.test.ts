@@ -308,12 +308,12 @@ test("fewer than 3 products → noindex", () => {
   assert.equal(ok("/products/aki", { ...CONTEXT, totalProducts: 2, outOfStock: 0 }).robots, "noindex, follow");
 });
 
-test("OOS validation on: out of stock ≥ 50% → follow only", () => {
+test("OOS validation on: out of stock ≥ 50% → noindex, follow", () => {
   const on = (outOfStock: number) =>
     resolveExpected("/products/aki", { ...CONTEXT, totalProducts: 10, outOfStock }, THRESHOLDS, {
       validateOutOfStock: true,
     }) as Found;
-  assert.equal(on(5).robots, "follow");
+  assert.equal(on(5).robots, "noindex, follow");
   assert.equal(on(4).robots, "index, follow");
 });
 

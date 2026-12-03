@@ -216,7 +216,7 @@
         },
         {
           "title": "7. Robots",
-          "body": "Hanya dipasang kalau canonical sama dengan path (self) dan path sudah lowercase. Urutannya: ada filter harga → noindex, follow; total produk < batas minimum (default 3) → noindex, follow; out of stock ≥ batas (default 50%) → follow saja; selain itu index, follow. URL varian tidak punya meta robots, cukup canonical."
+          "body": "Hanya dipasang kalau canonical sama dengan path (self) dan path sudah lowercase. Urutannya: ada filter harga → noindex, follow; total produk < batas minimum (default 3) → noindex, follow; out of stock ≥ batas (default 50%) → noindex, follow (hanya jika validasi OOS aktif); selain itu index, follow. URL varian tidak punya meta robots, cukup canonical."
         },
         {
           "title": "8. H1, intro, breadcrumb",
@@ -279,7 +279,7 @@
       "ranking": "Urutan brand: {list}",
       "rankingEmpty": "Belum ada produk berskor, suffix title memakai {fallback}.",
       "validateOos": "Validasi by OOS",
-      "validateOosHint": "aktif: out of stock ≥ {max}% → follow saja · nonaktif: tetap index berapa pun out of stock-nya"
+      "validateOosHint": "aktif: out of stock ≥ {max}% → noindex, follow · nonaktif: tetap index berapa pun out of stock-nya"
     },
     "expected": {
       "title": "Expected",
@@ -293,7 +293,7 @@
       "internalLink": "Render internal link",
       "canonical": "Canonical",
       "notes": "Alasan",
-      "rules": "Aturan: noindex jika ada filter harga atau total produk < {minProducts} · follow saja jika out of stock ≥ {maxOos}% · title maks {maxTitle} karakter termasuk suffix (kecuali search).",
+      "rules": "Aturan: noindex jika ada filter harga atau total produk < {minProducts} · noindex jika out of stock ≥ {maxOos}% · title maks {maxTitle} karakter termasuk suffix (kecuali search).",
       "h1": "H1",
       "intro": "Judul intro",
       "breadcrumb": "Breadcrumb",
@@ -342,7 +342,7 @@
       "variant": "URL ini varian; tanpa meta robots, cukup canonical.",
       "robotsPriceFilter": "Ada filter harga → noindex, follow.",
       "robotsTooFew": "Total produk {total} < {min} → noindex, follow.",
-      "robotsOutOfStock": "Out of stock {percent}% ≥ {max}% → follow saja.",
+      "robotsOutOfStock": "Out of stock {percent}% ≥ {max}% → noindex, follow.",
       "robotsIndex": "Total produk {total} ≥ {min} dan out of stock {percent}% < {max}% → index, follow.",
       "emptyState": "0 produk tapi internalLink ada: tampil empty state.",
       "topBrandsRanked": "Urutan brand dari skor: {brands}. Teratas jadi suffix title.",
