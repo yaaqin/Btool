@@ -277,7 +277,9 @@
       "addProduct": "Add product",
       "remove": "Remove",
       "ranking": "Brand ranking: {list}",
-      "rankingEmpty": "No scored products yet; the title suffix uses {fallback}."
+      "rankingEmpty": "No scored products yet; the title suffix uses {fallback}.",
+      "validateOos": "Validate by OOS",
+      "validateOosHint": "on: out of stock ≥ {max}% → follow only · off: indexed regardless of out of stock"
     },
     "expected": {
       "title": "Expected",
@@ -296,7 +298,8 @@
       "intro": "Intro title",
       "breadcrumb": "Breadcrumb",
       "notFound": "404 Not Found",
-      "trailingSpace": "ends with a space"
+      "trailingSpace": "ends with a space",
+      "rulesOosOff": "Rules: noindex with a price filter or total products < {minProducts} · out of stock not validated · title max {maxTitle} characters including the suffix (search exempt)."
     },
     "kinds": {
       "products": "Products (L0)",
@@ -346,7 +349,8 @@
       "topBrandsEmpty": "No scored products: the title suffix uses {fallback}.",
       "titleShortVersion": "Full title is over {max} characters: using the short version.",
       "titleTruncated": "Title still over {max} characters: the dynamic part is cut word by word.",
-      "titleStillLong": "Title is still {length} characters after cutting."
+      "titleStillLong": "Title is still {length} characters after cutting.",
+      "robotsIndexOosSkipped": "Total products {total} ≥ {min} → index, follow (OOS validation off, out of stock {percent}% ignored)."
     },
     "notFound": {
       "tooManySegments": "More than 5 segments (from \"{slug}\").",

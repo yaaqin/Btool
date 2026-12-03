@@ -77,6 +77,7 @@ export function SeoDevelopmentWorkspace({
   // empty value means page 1 and would snap straight back to "1".
   const [pageDraft, setPageDraft] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [validateOutOfStock, setValidateOutOfStock] = useState(false);
 
   const response = {
     totalProducts: toCount(draft.totalProducts),
@@ -103,7 +104,7 @@ export function SeoDevelopmentWorkspace({
   const sort = getQueryParam(path, "sort");
 
   const expected =
-    pathError || stockError ? null : resolveExpected(path, response, thresholds);
+    pathError || stockError ? null : resolveExpected(path, response, thresholds, { validateOutOfStock });
 
   function update(field: "totalProducts" | "outOfStock" | "minPrice", value: string) {
     setDraft((d) => ({ ...d, [field]: value }));
@@ -234,6 +235,17 @@ export function SeoDevelopmentWorkspace({
             <span>{t.response.internalLink}</span>
             <span className="text-[11px] text-muted-foreground">· {t.response.internalLinkHint}</span>
           </label>
+          <div className="mt-3 flex items-center gap-3 text-sm">
+            <Switch
+              checked={validateOutOfStock}
+              onChange={setValidateOutOfStock}
+              label={t.response.validateOos}
+            />
+            <span>{t.response.validateOos}</span>
+            <span className="text-[11px] text-muted-foreground">
+              · {fill(t.response.validateOosHint, { max: thresholds.maxOutOfStockPercent })}
+            </span>
+          </div>
           <p className={`mt-3 text-xs ${stockError ? "text-critical" : "text-muted-foreground"}`}>
             {stockError ??
               fill(t.response.inStock, {
@@ -451,7 +463,7 @@ export function SeoDevelopmentWorkspace({
             )}
 
             <p className="border-t border-border/60 pt-3 text-[11px] text-muted-foreground">
-              {fill(t.expected.rules, {
+              {fill(validateOutOfStock ? t.expected.rules : t.expected.rulesOosOff, {
                 minProducts: thresholds.minProducts,
                 maxOos: thresholds.maxOutOfStockPercent,
                 maxTitle: thresholds.titleMaxLength,
@@ -583,6 +595,35 @@ function NumberField({
       />
       {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
     </label>
+  );
+}
+
+function Switch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 ${
+        checked ? "bg-primary" : "bg-muted-foreground/30"
+      }`}
+    >
+      <span
+        className={`inline-block h-4 w-4 rounded-full bg-background shadow transition-transform ${
+          checked ? "translate-x-[18px]" : "translate-x-0.5"
+        }`}
+      />
+    </button>
   );
 }
 

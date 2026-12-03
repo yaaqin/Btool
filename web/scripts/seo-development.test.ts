@@ -233,6 +233,11 @@ test("brand page /products?brand=gs-astra", () => {
 
 for (const [from, canonical] of [
   ["/products?brand=gs-astra&category=aki", "/products/aki/gs-astra"],
+  ["/products?category=aki", "/products/aki"],
+  ["/products?category=oli&page=2", "/products/oli?page=2"],
+  ["/products?category=kampas-rem&brand=incoe", "/products/kampas-rem/incoe"],
+  ["/products/aki?category=oli", "/products/aki"],
+  ["/products?category=asdfgh", "/products"],
   ["/products/aki?brand=gs-astra", "/products/aki/gs-astra"],
   ["/products/aki?brand=gs-astra,incoe", "/products/aki"],
   ["/products/aki/mobil?page=2&sort=terlaris", "/products/aki/mobil?page=2"],
@@ -303,9 +308,18 @@ test("fewer than 3 products → noindex", () => {
   assert.equal(ok("/products/aki", { ...CONTEXT, totalProducts: 2, outOfStock: 0 }).robots, "noindex, follow");
 });
 
-test("out of stock ≥ 50% → follow only", () => {
-  assert.equal(ok("/products/aki", { ...CONTEXT, totalProducts: 10, outOfStock: 5 }).robots, "follow");
-  assert.equal(ok("/products/aki", { ...CONTEXT, totalProducts: 10, outOfStock: 4 }).robots, "index, follow");
+test("OOS validation on: out of stock ≥ 50% → follow only", () => {
+  const on = (outOfStock: number) =>
+    resolveExpected("/products/aki", { ...CONTEXT, totalProducts: 10, outOfStock }, THRESHOLDS, {
+      validateOutOfStock: true,
+    }) as Found;
+  assert.equal(on(5).robots, "follow");
+  assert.equal(on(4).robots, "index, follow");
+});
+
+test("OOS validation off (default): indexed even when 100% out of stock", () => {
+  assert.equal(ok("/products/aki", { ...CONTEXT, totalProducts: 10, outOfStock: 10 }).robots, "index, follow");
+  assert.equal(ok("/products/aki", { ...CONTEXT, totalProducts: 10, outOfStock: 5 }).robots, "index, follow");
 });
 
 // ---- brand scoring → title suffix ----------------------------------------------

@@ -277,7 +277,9 @@
       "addProduct": "Tambah produk",
       "remove": "Hapus",
       "ranking": "Urutan brand: {list}",
-      "rankingEmpty": "Belum ada produk berskor, suffix title memakai {fallback}."
+      "rankingEmpty": "Belum ada produk berskor, suffix title memakai {fallback}.",
+      "validateOos": "Validasi by OOS",
+      "validateOosHint": "aktif: out of stock ≥ {max}% → follow saja · nonaktif: tetap index berapa pun out of stock-nya"
     },
     "expected": {
       "title": "Expected",
@@ -296,7 +298,8 @@
       "intro": "Judul intro",
       "breadcrumb": "Breadcrumb",
       "notFound": "404 Not Found",
-      "trailingSpace": "diakhiri spasi"
+      "trailingSpace": "diakhiri spasi",
+      "rulesOosOff": "Aturan: noindex jika ada filter harga atau total produk < {minProducts} · out of stock tidak divalidasi · title maks {maxTitle} karakter termasuk suffix (kecuali search)."
     },
     "kinds": {
       "products": "Products (L0)",
@@ -346,7 +349,8 @@
       "topBrandsEmpty": "Tidak ada produk berskor: suffix title memakai {fallback}.",
       "titleShortVersion": "Title lengkap lebih dari {max} karakter: pakai versi pendek.",
       "titleTruncated": "Title masih lebih dari {max} karakter: bagian dinamis dipotong per kata.",
-      "titleStillLong": "Title masih {length} karakter walau sudah dipotong."
+      "titleStillLong": "Title masih {length} karakter walau sudah dipotong.",
+      "robotsIndexOosSkipped": "Total produk {total} ≥ {min} → index, follow (validasi OOS nonaktif, out of stock {percent}% diabaikan)."
     },
     "notFound": {
       "tooManySegments": "Lebih dari 5 segmen (mulai \"{slug}\").",

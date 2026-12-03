@@ -38,6 +38,12 @@ export type ListingResponse = {
   products: ScoredProduct[];
 };
 
+export type ResolveOptions = {
+  // On: out of stock ≥ maxOutOfStockPercent → "follow" only. Off (default):
+  // out of stock is ignored, so even a fully out-of-stock page is indexed.
+  validateOutOfStock?: boolean;
+};
+
 export type RankedBrand = { name: string; score: number };
 
 export type Robots = "index, follow" | "noindex, follow" | "follow" | null;
@@ -107,6 +113,7 @@ export type NoteKey =
   | "robotsTooFew"
   | "robotsOutOfStock"
   | "robotsIndex"
+  | "robotsIndexOosSkipped"
   | "emptyState"
   | "topBrandsRanked"
   | "topBrandsEmpty"
@@ -411,7 +418,8 @@ function fitTitle(dynamic: string, tail: string, max: number): { title: string; 
 export function resolveExpected(
   path: string,
   response: ListingResponse,
-  thresholds: Thresholds
+  thresholds: Thresholds,
+  { validateOutOfStock = false }: ResolveOptions = {}
 ): Expected {
   const notes: Note[] = [];
   const [rawPathname, query] = splitPath(path);
@@ -560,11 +568,17 @@ export function resolveExpected(
         key: "robotsTooFew",
         params: { total: response.totalProducts, min: thresholds.minProducts },
       });
-    } else if (oosPercent >= thresholds.maxOutOfStockPercent) {
+    } else if (validateOutOfStock && oosPercent >= thresholds.maxOutOfStockPercent) {
       robots = "follow";
       notes.push({
         key: "robotsOutOfStock",
         params: { percent: Math.round(oosPercent), max: thresholds.maxOutOfStockPercent },
+      });
+    } else if (!validateOutOfStock) {
+      robots = "index, follow";
+      notes.push({
+        key: "robotsIndexOosSkipped",
+        params: { total: response.totalProducts, min: thresholds.minProducts, percent: Math.round(oosPercent) },
       });
     } else {
       robots = "index, follow";
