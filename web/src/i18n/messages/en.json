@@ -326,7 +326,7 @@
     "notes": {
       "invalidPage": "page={value} is invalid, treated as page 1.",
       "unknownSort": "sort={value} isn't a known sort option.",
-      "search": "Search query present: canonical points to /products and the title length limit doesn't apply.",
+      "search": "Search query present: noindex, follow; canonical points to /products and the title length limit doesn't apply.",
       "slugSuffixMatched": "\"{slug}\" matched \"{name}\" after dropping the numeric suffix.",
       "categoryQueryPromoted": "category={slug} moves into the path as /products/{slug}.",
       "categoryQueryIgnored": "The category query is ignored because the path already has segments.",

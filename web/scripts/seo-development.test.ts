@@ -378,10 +378,10 @@ test("a long suffix brand forces word truncation with …, suffix intact", () =>
 
 // ---- search --------------------------------------------------------------------
 
-test("search: canonical /products, no robots, no length limit", () => {
+test("search: canonical /products, noindex follow, no length limit", () => {
   const r = ok("/products?search=aki mobil");
   assert.equal(r.kind, "search");
   assert.equal(r.title, "Pencarian Aki Mobil | GS Astra ");
   assert.equal(r.canonical, "/products");
-  assert.equal(r.robots, null);
+  assert.equal(r.robots, "noindex, follow");
 });

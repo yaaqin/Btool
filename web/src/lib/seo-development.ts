@@ -468,7 +468,7 @@ export function resolveExpected(
       titleLimitApplies: false,
       description: `Hasil pencarian untuk ${search}. ${DEFAULT_DESCRIPTION}${descPage}`,
       descriptionTemplate: "search",
-      robots: null,
+      robots: "noindex, follow",
       canonical: PRODUCTS,
       canonicalIsSelf: path === PRODUCTS,
       internalLink: false,

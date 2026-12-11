@@ -326,7 +326,7 @@
     "notes": {
       "invalidPage": "page={value} tidak valid, dianggap halaman 1.",
       "unknownSort": "sort={value} bukan opsi urutan yang dikenal.",
-      "search": "Ada query search: canonical ke /products dan batas panjang title tidak berlaku.",
+      "search": "Ada query search: noindex, follow; canonical ke /products dan batas panjang title tidak berlaku.",
       "slugSuffixMatched": "\"{slug}\" cocok dengan \"{name}\" setelah sufiks angka dibuang.",
       "categoryQueryPromoted": "category={slug} dipindah ke path menjadi /products/{slug}.",
       "categoryQueryIgnored": "Query category diabaikan karena path sudah punya segmen.",
