@@ -224,7 +224,7 @@
         },
         {
           "title": "9. Brand scoring → title suffix",
-          "body": "Brands are ordered by their best product score (ties: first appearance). The top brand becomes the title suffix \" | {brand} \" (with a trailing space, as in the site's code) in place of the store name; with no scored products it falls back to Astra Otoparts. The top two brands also appear in the category description."
+          "body": "Brands are ordered by their best product score (ties: first appearance). The top brand becomes the title suffix \" | {brand}\" in place of the store name; with no scored products it falls back to Astra Otoparts. The top two brands also appear in the category description."
         },
         {
           "title": "10. Build the title",
@@ -298,7 +298,6 @@
       "intro": "Intro title",
       "breadcrumb": "Breadcrumb",
       "notFound": "404 Not Found",
-      "trailingSpace": "ends with a space",
       "rulesOosOff": "Rules: noindex with a price filter or total products < {minProducts} · out of stock not validated · title max {maxTitle} characters including the suffix (search exempt)."
     },
     "kinds": {

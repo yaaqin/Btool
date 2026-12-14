@@ -224,7 +224,7 @@
         },
         {
           "title": "9. Skoring brand → suffix title",
-          "body": "Brand diurutkan dari skor produk tertingginya (seri: urutan muncul pertama). Brand teratas jadi suffix title \" | {brand} \" (dengan spasi di akhir, sama seperti kode situs) menggantikan nama toko; kalau tidak ada produk berskor, pakai Astra Otoparts. Dua brand teratas juga dipakai di description kategori."
+          "body": "Brand diurutkan dari skor produk tertingginya (seri: urutan muncul pertama). Brand teratas jadi suffix title \" | {brand}\" menggantikan nama toko; kalau tidak ada produk berskor, pakai Astra Otoparts. Dua brand teratas juga dipakai di description kategori."
         },
         {
           "title": "10. Susun title",
@@ -298,7 +298,6 @@
       "intro": "Judul intro",
       "breadcrumb": "Breadcrumb",
       "notFound": "404 Not Found",
-      "trailingSpace": "diakhiri spasi",
       "rulesOosOff": "Aturan: noindex jika ada filter harga atau total produk < {minProducts} · out of stock tidak divalidasi · title maks {maxTitle} karakter termasuk suffix (kecuali search)."
     },
     "kinds": {

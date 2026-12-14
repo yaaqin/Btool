@@ -398,21 +398,10 @@ export function SeoDevelopmentWorkspace({
                 />
               }
             >
-              <p className="whitespace-pre-wrap text-base font-medium">
-                {expected.title.trimEnd()}
-                {expected.title.endsWith(" ") && (
-                  <span
-                    className="ml-0.5 rounded bg-muted px-1 font-mono text-[10px] text-muted-foreground"
-                    title={t.expected.trailingSpace}
-                  >
-                    ␠
-                  </span>
-                )}
-              </p>
+              <p className="text-base font-medium">{expected.title}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {fill(t.expected.template, { name: t.titleTemplates[expected.titleTemplate] })}
                 {!expected.titleLimitApplies && ` · ${t.expected.noLengthLimit}`}
-                {expected.title.endsWith(" ") && ` · ${t.expected.trailingSpace}`}
               </p>
             </Field>
 

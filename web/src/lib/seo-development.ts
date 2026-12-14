@@ -401,7 +401,7 @@ function pageNameOf(levels: Resolved[]): string {
 // ---- title ------------------------------------------------------------------
 
 // Cuts the dynamic part word by word and adds "…" until it fits; the tail
-// (" Halaman N | {brand} ") is never cut.
+// (" Halaman N | {brand}") is never cut.
 function fitTitle(dynamic: string, tail: string, max: number): { title: string; truncated: boolean } {
   if ((dynamic + tail).length <= max) return { title: dynamic + tail, truncated: false };
   const words = dynamic.split(" ");
@@ -429,8 +429,7 @@ export function resolveExpected(
 
   const topBrands = rankBrands(response.products);
   const suffixBrand = topBrands[0]?.name ?? FALLBACK_SUFFIX_BRAND;
-  // The site's suffix is " | {brand} ", trailing space included.
-  const tail = `${page >= 2 ? ` Halaman ${page}` : ""} | ${suffixBrand} `;
+  const tail = `${page >= 2 ? ` Halaman ${page}` : ""} | ${suffixBrand}`;
   const descPage = page >= 2 ? ` (Halaman ${page})` : "";
 
   const rawPage = params.get("page");

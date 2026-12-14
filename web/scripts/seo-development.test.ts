@@ -70,8 +70,8 @@ const GOLDEN: Golden[] = [
     h1: "Aki",
     intro: "Rekomendasi Aki",
     breadcrumb: crumbs(...BASE, "Aki"),
-    title: "Jual Aki Berkualitas Original | GS Astra ",
-    titlePage2: "Jual Aki Berkualitas Original Halaman 2 | GS Astra ",
+    title: "Jual Aki Berkualitas Original | GS Astra",
+    titlePage2: "Jual Aki Berkualitas Original Halaman 2 | GS Astra",
     description:
       "Belanja aki original untuk mobil dan motor: GS Astra, Incoe, dan lainnya. Bergaransi resmi, mulai Rp250.000.",
   },
@@ -82,8 +82,8 @@ const GOLDEN: Golden[] = [
     h1: "Aki Mobil",
     intro: "Rekomendasi Aki untuk Mobil",
     breadcrumb: crumbs(...BASE, "Aki", "Aki Mobil"),
-    title: "Jual Aki Mobil Berkualitas Original | GS Astra ",
-    titlePage2: "Jual Aki Mobil Berkualitas Original Halaman 2 | GS Astra ",
+    title: "Jual Aki Mobil Berkualitas Original | GS Astra",
+    titlePage2: "Jual Aki Mobil Berkualitas Original Halaman 2 | GS Astra",
     description:
       "Cari aki untuk Mobil? Pilih aki original sesuai spesifikasi, bergaransi resmi, mulai Rp 250.000.",
   },
@@ -94,8 +94,8 @@ const GOLDEN: Golden[] = [
     h1: "Aki GS Astra",
     intro: "Rekomendasi Aki GS Astra",
     breadcrumb: crumbs(...BASE, "Aki", "Aki GS Astra"),
-    title: "Jual Aki GS Astra Berkualitas Original | GS Astra ",
-    titlePage2: "Jual Aki GS Astra Berkualitas Original Halaman 2 | GS Astra ",
+    title: "Jual Aki GS Astra Berkualitas Original | GS Astra",
+    titlePage2: "Jual Aki GS Astra Berkualitas Original Halaman 2 | GS Astra",
     description:
       "Belanja aki GS Astra original untuk mobil dan motor. Bergaransi resmi, mulai Rp250.000.",
   },
@@ -106,8 +106,8 @@ const GOLDEN: Golden[] = [
     h1: "Aki Toyota",
     intro: "Rekomendasi Aki untuk Toyota",
     breadcrumb: crumbs(...BASE, "Aki", "Aki Mobil", "Aki Toyota"),
-    title: "Jual Aki Toyota Berkualitas Original | GS Astra ",
-    titlePage2: "Jual Aki Toyota Berkualitas Original Halaman 2 | GS Astra ",
+    title: "Jual Aki Toyota Berkualitas Original | GS Astra",
+    titlePage2: "Jual Aki Toyota Berkualitas Original Halaman 2 | GS Astra",
     description:
       "Cari aki untuk Toyota? Pilih aki original sesuai spesifikasi, bergaransi resmi, mulai Rp 250.000.",
   },
@@ -118,8 +118,8 @@ const GOLDEN: Golden[] = [
     h1: "Aki Mobil GS Astra",
     intro: "Rekomendasi Aki GS Astra untuk Mobil",
     breadcrumb: crumbs(...BASE, "Aki", "Aki Mobil", "Aki Mobil GS Astra"),
-    title: "Jual Aki Mobil GS Astra Berkualitas Original | GS Astra ",
-    titlePage2: "Aki Mobil GS Astra Halaman 2 | GS Astra ",
+    title: "Jual Aki Mobil GS Astra Berkualitas Original | GS Astra",
+    titlePage2: "Aki Mobil GS Astra Halaman 2 | GS Astra",
     description:
       "Cari aki untuk Mobil GS Astra? Pilih 20+ aki original sesuai spesifikasi, bergaransi resmi, mulai Rp 250.000.",
   },
@@ -130,8 +130,8 @@ const GOLDEN: Golden[] = [
     h1: "Aki Toyota Avanza",
     intro: "Rekomendasi Aki untuk Toyota Avanza",
     breadcrumb: crumbs(...BASE, "Aki", "Aki Mobil", "Aki Toyota", "Aki Toyota Avanza"),
-    title: "Jual Aki Toyota Avanza Berkualitas Original | GS Astra ",
-    titlePage2: "Aki Toyota Avanza Halaman 2 | GS Astra ",
+    title: "Jual Aki Toyota Avanza Berkualitas Original | GS Astra",
+    titlePage2: "Aki Toyota Avanza Halaman 2 | GS Astra",
     description:
       "Cari aki untuk Toyota Avanza? Pilih aki original sesuai spesifikasi, bergaransi resmi, mulai Rp 250.000.",
   },
@@ -142,8 +142,8 @@ const GOLDEN: Golden[] = [
     h1: "Aki Toyota GS Astra",
     intro: "Rekomendasi Aki GS Astra untuk Toyota",
     breadcrumb: crumbs(...BASE, "Aki", "Aki Mobil", "Aki Toyota", "Aki Toyota GS Astra"),
-    title: "Jual Aki Toyota GS Astra Berkualitas Original | GS Astra ",
-    titlePage2: "Aki Toyota GS Astra Halaman 2 | GS Astra ",
+    title: "Jual Aki Toyota GS Astra Berkualitas Original | GS Astra",
+    titlePage2: "Aki Toyota GS Astra Halaman 2 | GS Astra",
     description:
       "Cari aki untuk Toyota GS Astra? Pilih 20+ aki original sesuai spesifikasi, bergaransi resmi, mulai Rp 250.000.",
   },
@@ -161,8 +161,8 @@ const GOLDEN: Golden[] = [
       "Aki Toyota Avanza",
       "Aki Toyota Avanza GS Astra"
     ),
-    title: "Aki Toyota Avanza GS Astra | GS Astra ",
-    titlePage2: "Aki Toyota Avanza GS Astra Halaman 2 | GS Astra ",
+    title: "Aki Toyota Avanza GS Astra | GS Astra",
+    titlePage2: "Aki Toyota Avanza GS Astra Halaman 2 | GS Astra",
     description:
       "Cari aki untuk Toyota Avanza GS Astra? Pilih 20+ aki original sesuai spesifikasi, bergaransi resmi, mulai Rp 250.000.",
   },
@@ -215,7 +215,7 @@ test("root /products", () => {
   assert.equal(r.level, 0);
   assert.equal(r.h1, "Semua Produk");
   assert.deepEqual(r.breadcrumb, []);
-  assert.equal(r.title, "Produk Otomotif Original | GS Astra ");
+  assert.equal(r.title, "Produk Otomotif Original | GS Astra");
   assert.equal(r.canonical, "/products");
 });
 
@@ -224,7 +224,7 @@ test("brand page /products?brand=gs-astra", () => {
   assert.equal(r.kind, "brand");
   assert.equal(r.h1, "GS Astra");
   assert.deepEqual(labelsOf(r), ["Beranda", "Semua Produk", "GS Astra"]);
-  assert.equal(r.title, "Jual Produk GS Astra Berkualitas Original | GS Astra ");
+  assert.equal(r.title, "Jual Produk GS Astra Berkualitas Original | GS Astra");
   assert.equal(r.canonical, "/products?brand=gs-astra");
   assert.equal(r.canonicalIsSelf, true);
 });
@@ -351,7 +351,7 @@ test("/products/aki with Incoe on top: suffix and description lead with Incoe", 
       { brand: "Aspira", score: 60 },
     ],
   });
-  assert.equal(r.title, "Jual Aki Berkualitas Original | Incoe ");
+  assert.equal(r.title, "Jual Aki Berkualitas Original | Incoe");
   assert.equal(
     r.description,
     "Belanja aki original untuk mobil dan motor: Incoe, GS Astra, dan lainnya. Bergaransi resmi, mulai Rp250.000."
@@ -360,7 +360,7 @@ test("/products/aki with Incoe on top: suffix and description lead with Incoe", 
 
 test("no scored products → suffix falls back to Astra Otoparts", () => {
   const r = ok("/products/aki", { ...CONTEXT, products: [] });
-  assert.equal(r.title, "Jual Aki Berkualitas Original | Astra Otoparts ");
+  assert.equal(r.title, "Jual Aki Berkualitas Original | Astra Otoparts");
   assert.equal(
     r.description,
     "Belanja aki original untuk mobil dan motor. Bergaransi resmi, mulai Rp250.000."
@@ -373,7 +373,7 @@ test("a long suffix brand forces word truncation with …, suffix intact", () =>
     products: [{ brand: "Federal Oil", score: 1 }],
   });
   assert.ok(r.title.length <= 60, r.title);
-  assert.ok(r.title.endsWith("… Halaman 12 | Federal Oil "), r.title);
+  assert.ok(r.title.endsWith("… Halaman 12 | Federal Oil"), r.title);
 });
 
 // ---- search --------------------------------------------------------------------
@@ -381,7 +381,7 @@ test("a long suffix brand forces word truncation with …, suffix intact", () =>
 test("search: canonical /products, noindex follow, no length limit", () => {
   const r = ok("/products?search=aki mobil");
   assert.equal(r.kind, "search");
-  assert.equal(r.title, "Pencarian Aki Mobil | GS Astra ");
+  assert.equal(r.title, "Pencarian Aki Mobil | GS Astra");
   assert.equal(r.canonical, "/products");
   assert.equal(r.robots, "noindex, follow");
 });
