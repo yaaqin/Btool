@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -24,9 +25,7 @@ export function Header({
     <header className="sticky top-0 z-50 border-b border-border bg-card/60 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-foreground">
-            S
-          </span>
+          <Image src="/logo-q.png" alt="" width={32} height={32} priority className="h-8 w-8 shrink-0" />
           <div className="leading-tight">
             <p className="text-sm font-semibold">{dict.header.brand}</p>
             <p className="text-xs text-muted-foreground">
