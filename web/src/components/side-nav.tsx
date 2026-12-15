@@ -8,6 +8,7 @@ import {
   SearchIcon,
   SlidersIcon,
   TagIcon,
+  UserIcon,
 } from "@/components/icons";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -16,6 +17,7 @@ const LINKS = [
   { href: "/metadata", icon: TagIcon, labelKey: "metadata" } as const,
   { href: "/seo-development", icon: SlidersIcon, labelKey: "seoDevelopment" } as const,
   { href: "/astra-otoshop", icon: BriefcaseIcon, labelKey: "caseStudy" } as const,
+  { href: "/linkedin-seo-infra", icon: UserIcon, labelKey: "linkedinSeoInfra" } as const,
   { href: "/doc", icon: BookIcon, labelKey: "docs" } as const,
 ];
 
